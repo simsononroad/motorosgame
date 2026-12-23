@@ -1,0 +1,11 @@
+// Felülettesztek: node tools/test/ui.mjs '<js lépések>' [WxH] [query] – elérhető: p (oldal), click('felirat'), shot('név.jpg'), wait(ms), ev('js'), key('KeyM')
+import { chromium } from 'playwright-core';
+import os from 'os';
+const [js, wh = '1280x720', q = '', port = '5199'] = process.argv.slice(2), [w, h] = wh.split('x').map(Number);
+const b = await chromium.launch({ executablePath: (process.env.MOTO_CHROME || os.homedir() + '/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome'), headless: true, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=gl', ...(process.env.VSYNC ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync']), '--autoplay-policy=no-user-gesture-required'] });
+const p = await b.newPage({ viewport: { width: w, height: h } }), logs = []; p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && logs.length < 12) logs.push(m.type() + ': ' + m.text().slice(0, 300)); }); p.on('pageerror', (e) => logs.push('HIBA ' + (e.stack ?? e.message).slice(0, 500)));
+await p.goto(`http://127.0.0.1:${port}/?${q}`); await p.waitForFunction(() => window.__game?.ready || window.__game?.err, null, { timeout: 45000 }).catch(() => logs.push('nem indult el')); await p.evaluate(() => { window.G = window.__game; window.g = G.g; window.ui = G.ui; G.keep = true; });
+const wait = (ms) => p.waitForTimeout(ms), shot = (f) => p.screenshot({ path: '.cache/shots/' + f, type: 'jpeg', quality: 88 }), ev = (s) => p.evaluate(s), key = (k) => p.keyboard.press(k);
+const click = async (t, n = 0) => { const l = p.locator('#ui button:visible', { hasText: t }).nth(n); await l.click({ timeout: 6000 }); }, idle = () => p.waitForFunction(() => !document.querySelector('.tolt'), null, { timeout: 40000 }), quiet = () => p.waitForFunction(() => !g.e.world.cm.busy(), null, { timeout: 25000 }).catch(() => {});
+const F = Object.getPrototypeOf(async () => {}).constructor; try { const r = await new F('p', 'wait', 'shot', 'ev', 'key', 'click', 'idle', 'quiet', js)(p, wait, shot, ev, key, click, idle, quiet); if (r !== undefined) console.log(JSON.stringify(r)); } catch (e) { console.log('HIBA ' + e.message.slice(0, 500)); await shot('hiba.jpg'); }
+if (logs.length) console.log(logs.join('\n')); await b.close();

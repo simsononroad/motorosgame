@@ -1,0 +1,11 @@
+// Távoli domborzat egyetlen hálóban (a részletes csempéken túl).
+import * as THREE from 'three';
+import type { WorldData } from './worldData';
+import { fbm, hash2 } from './noise';
+const COL: Record<number, [number, number, number]> = { 0: [106, 122, 62], 1: [128, 130, 74], 2: [58, 74, 42], 3: [118, 122, 80], 4: [150, 146, 138], 5: [132, 114, 88], 6: [70, 86, 92], 7: [96, 112, 58], 8: [92, 120, 54], 9: [92, 100, 58], 10: [84, 106, 52], 11: [104, 116, 70], 16: [190, 164, 106], 17: [98, 118, 54], 18: [130, 106, 82], 19: [176, 160, 74], 20: [150, 152, 92], 21: [84, 112, 48], 22: [168, 140, 96], 23: [128, 140, 72] };
+export function makeFar(w: WorldData, mat: THREE.Material): THREE.Mesh {
+  const M = w.meta, step = 64, nx = Math.floor((M.ncx * M.chunk) / step), nz = Math.floor((M.ncz * M.chunk) / step), W = nx + 1, pos = new Float32Array(W * (nz + 1) * 3), nor = new Int8Array(W * (nz + 1) * 4), col = new Uint8Array(W * (nz + 1) * 4);
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const k = j * W + i, x = M.x0 + i * step, z = M.z0 + j * step, lu = w.landuse(x, z), c = COL[lu] ?? COL[1], f = lu === 2, v = f ? 0.8 + 0.4 * hash2(x, z, 9) : 0.86 + 0.28 * fbm(x * 0.004, z * 0.004, 3, 4); pos[k * 3] = x; pos[k * 3 + 1] = w.dem.h(x, z) + (f ? 7 + 4 * hash2(x, z, 5) : -1.5); pos[k * 3 + 2] = z; const nX = w.dem.h(x - 40, z) - w.dem.h(x + 40, z), nZ = w.dem.h(x, z - 40) - w.dem.h(x, z + 40), l = Math.hypot(nX, 80, nZ); nor[k * 4] = (nX / l) * 127; nor[k * 4 + 1] = (80 / l) * 127; nor[k * 4 + 2] = (nZ / l) * 127; for (let a = 0; a < 3; a++) col[k * 4 + a] = Math.min(255, c[a] * v); col[k * 4 + 3] = 255; }
+  const idx = new Uint32Array(nx * nz * 6); let q = 0; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx[q++] = a; idx[q++] = c; idx[q++] = d; idx[q++] = a; idx[q++] = d; idx[q++] = b; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('tint', new THREE.BufferAttribute(col, 4, true)); g.setIndex(new THREE.BufferAttribute(idx, 1)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 500; m.name = 'far'; return m;
+}

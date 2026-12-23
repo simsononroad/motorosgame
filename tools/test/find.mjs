@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core'; import os from 'os';
+const b = await chromium.launch({ executablePath: (process.env.MOTO_CHROME || os.homedir() + '/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome'), headless: true, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=gl'] });
+const p = await b.newPage(); await p.goto('http://127.0.0.1:5199/'); await p.waitForFunction(() => window.__game?.ready);
+console.log(await p.evaluate(() => { const N = window.__game.data.net, o = {}; const dir = (i) => Math.round(Math.atan2(N.x[i+1]-N.x[i], -(N.z[i+1]-N.z[i]))*180/Math.PI);
+ const near = (f, x, z, n = 3) => { const L = []; for (let c = 0; c < N.nc; c++) { const i = (N.cs[c] + N.cs[c+1]) >> 1, a = N.attr[N.sa[i]]; if (f(a) && i + 1 < N.cs[c+1]) L.push([Math.round(Math.hypot(N.x[i]-x, N.z[i]-z)), Math.round(N.x[i]), Math.round(N.z[i]), dir(i), a.name || a.ref, a.lanes]); } return L.sort((p, q) => p[0]-q[0]).slice(0, n); };
+ o.m0 = near((a) => a.ref === 'M0', 0, 0); o.bridge = near((a) => a.br && a.c < 6, 0, 0); o.rail = near((a) => a.c === 15, 0, 0); o.res = near((a) => a.c === 6, 300, -900); o.track = near((a) => a.c === 9, 0, 0, 2);
+ o.gantry = window.__game.data.gantry.map((g) => [Math.round(g.x), Math.round(g.z), Math.round(g.y*57.3), g.d.join('|'), g.r.join('|'), g.k, g.own, g.j, Math.hypot(g.x, g.z) | 0]).sort((a, b) => a[8]-b[8]).slice(0, 6);
+ const J = window.__game.data.roads.a, lc = []; for (let j = 0; j < J.jt.length; j++) if (J.jt[j] === 8) { const q = J.js[j], c = J.jc[q], i = N.cs[c] + J.jk[q]; lc.push([Math.hypot(N.x[i], N.z[i]) | 0, N.x[i] | 0, N.z[i] | 0]); } o.cross = lc.sort((a, b) => a[0]-b[0]).slice(0, 4);
+ const e = window.__game.data.ext.a, D = window.__game.data.extD; o.town = []; for (let i = 0; i < e.pk.length; i++) if (e.pk[i] === 10) o.town.push([Math.hypot(D.px[i], D.pz[i]) | 0, D.px[i] | 0, D.pz[i] | 0, Math.round(e.py[i] / 10000 * 57.3), window.__game.data.ext.meta.texts[e.pa[i]]]); o.town.sort((a, b) => a[0]-b[0]); o.town.length = 5; return JSON.stringify(o, null, 0).replace(/\],"/g, '],\n"'); }));
+await b.close();

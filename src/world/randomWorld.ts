@@ -1,0 +1,43 @@
+// Véletlen versenypálya világa egyetlen sorszámból: domborzat, növényzet és zárt aszfaltpálya egyenesekkel és ívekkel.
+// A főszál és a munkásszálak is ugyanebből építik fel, ezért minden szám a sorszámból következik.
+import type { PathPt } from './graph';
+import { clamp, fbm, lerp, rng, smooth, vnoise } from './noise';
+import { C } from './types';
+import { RoadNet, type WorldData } from './worldData';
+export interface RandomOpts { seed: number; biome?: number; /** nagyjából hány kilométer */ km?: number }
+export const BIOMES = ['Zöld dombok', 'Sziklás pusztaság', 'Erdős hegyek', 'Aratás'];
+export type RandomWorld = WorldData & { path: PathPt[]; opts: RandomOpts; biome: number };
+type P2 = [number, number];
+/** lekerekített sokszög: valódi egyenesek a nekifutáshoz, változó sugarú kanyarok */
+function loop(r: () => number, km: number): P2[] | null {
+  const n = Math.round(9 + km * 1.1 + r() * 3), R = (km * 1000) / 6.9, V: P2[] = [], a0 = r() * 6.28; for (let i = 0; i < n; i++) { const a = a0 + ((i + (r() - 0.5) * 0.62) / n) * 2 * Math.PI, q = R * (i % 2 ? 0.62 + 0.3 * r() : 0.95 + 0.4 * r()); V.push([Math.cos(a) * q * 1.12, Math.sin(a) * q * 0.92]); }
+  const out: P2[] = []; for (let i = 0; i < n; i++) {
+    const A = V[(i + n - 1) % n], B = V[i], D = V[(i + 1) % n], ux = A[0] - B[0], uz = A[1] - B[1], vx = D[0] - B[0], vz = D[1] - B[1], l1 = Math.hypot(ux, uz), l2 = Math.hypot(vx, vz); if (Math.min(l1, l2) < 130) return null; const c = clamp((ux * vx + uz * vz) / l1 / l2, -1, 1), th = Math.acos(c); if (th < 0.75) return null; const T = Math.min(l1, l2) * 0.36, tn = Math.tan(th / 2), rad = Math.min(T * tn, 42 + 130 * r()), t = rad / tn; if (rad < 24) return null;
+    const p0: P2 = [B[0] + (ux / l1) * t, B[1] + (uz / l1) * t], p1: P2 = [B[0] + (vx / l2) * t, B[1] + (vz / l2) * t], bx = ux / l1 + vx / l2, bz = uz / l1 + vz / l2, bl = Math.hypot(bx, bz) || 1, cd = rad / Math.sin(th / 2), O: P2 = [B[0] + (bx / bl) * cd, B[1] + (bz / bl) * cd]; let a = Math.atan2(p0[1] - O[1], p0[0] - O[0]), b = Math.atan2(p1[1] - O[1], p1[0] - O[0]); while (b - a > Math.PI) b -= 2 * Math.PI; while (b - a < -Math.PI) b += 2 * Math.PI; const m = Math.max(3, Math.ceil((Math.abs(b - a) * rad) / 5)); for (let k = 0; k <= m; k++) { const q = a + ((b - a) * k) / m; out.push([O[0] + rad * Math.cos(q), O[1] + rad * Math.sin(q)]); }
+  }
+  // egyenletes újramintavétel 5 méterenként
+  const S = [0]; for (let i = 1; i <= out.length; i++) { const a = out[i - 1], b = out[i % out.length]; S.push(S[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const L = S[out.length], N = Math.round(L / 5), Q: P2[] = []; let j = 0; for (let i = 0; i < N; i++) { const s = (i * L) / N; while (S[j + 1] < s) j++; const a = out[j], b = out[(j + 1) % out.length], t = (s - S[j]) / (S[j + 1] - S[j] || 1); Q.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t)]); }
+  for (let k = 0; k < 6; k++) { const W = Q.map((p) => [...p] as P2); for (let i = 0; i < N; i++) { const a = W[(i + N - 1) % N], b = W[i], c = W[(i + 1) % N]; Q[i] = [b[0] * 0.5 + (a[0] + c[0]) * 0.25, b[1] * 0.5 + (a[1] + c[1]) * 0.25]; } }
+  // két pályaszakasz ne kerüljön túl közel egymáshoz
+  for (let i = 0; i < N; i += 3) for (let k = i + 24; k < N; k += 3) { const g = Math.min(k - i, N - (k - i)); if (g < 24) continue; const d = Math.hypot(Q[i][0] - Q[k][0], Q[i][1] - Q[k][1]); if (d < 62 && g * 5 > d * 2.2) return null; } return Q;
+}
+export function createRandomWorld(o: RandomOpts): RandomWorld {
+  const km = o.km ?? 4.2; let Q: P2[] | null = null, r = rng(o.seed); for (let t = 0; t < 400 && !Q; t++) { r = rng(o.seed * 7919 + t * 104729 + 13); Q = loop(r, km); } if (!Q) Q = Array.from({ length: 800 }, (_, i) => [Math.cos((i / 800) * 6.2832) * 640, Math.sin((i / 800) * 6.2832) * 480] as P2);
+  const biome = o.biome ?? Math.floor(rng(o.seed + 5)() * BIOMES.length), sd = (o.seed % 997) + 3, n = Q.length, amp = [70, 95, 150, 40][biome], hs = [0.0011, 0.0013, 0.0012, 0.0009][biome];
+  const base = (x: number, z: number) => { const d = Math.hypot(x, z), e = smooth(1500, 2900, d); let h = 200 + (fbm(x * hs, z * hs, 5, sd) - 0.5) * 2 * amp + (fbm(x * 0.006, z * 0.006, 3, sd + 1) - 0.5) * amp * 0.16; if (biome === 1) { const t = vnoise(x * 0.0035, z * 0.0035, sd + 2); h += smooth(0.52, 0.6, t) * 26 + smooth(0.68, 0.73, t) * 22; } return h + e * (90 + 210 * fbm(x * 0.0016, z * 0.0016, 4, sd + 3)); };
+  // pályamagasság: simított terep, legfeljebb 7,5% emelkedő
+  let H = Q.map(([x, z]) => base(x, z)); const st = 5; for (let p = 0; p < 90; p++) { const W = H.slice(); for (let i = 0; i < n; i++) H[i] = W[i] * 0.4 + (W[(i + n - 1) % n] + W[(i + 1) % n]) * 0.12 + (W[(i + n - 4) % n] + W[(i + 4) % n]) * 0.18; } { // meredekségkorlát körbe: az alsó és a felső burkoló átlaga biztosan a határon belül marad
+    const m = 0.07 * st, lo = H.slice(), hi = H.slice(); for (let q = 0; q < 2 * n; q++) { const i = q % n, j = (i + 1) % n; lo[j] = Math.min(lo[j], lo[i] + m); hi[j] = Math.max(hi[j], hi[i] - m); } for (let q = 2 * n; q > 0; q--) { const i = q % n, j = (i + n - 1) % n; lo[j] = Math.min(lo[j], lo[i] + m); hi[j] = Math.max(hi[j], hi[i] - m); } H = lo.map((v, i) => (v + hi[i]) / 2);
+  } for (let p = 0; p < 20; p++) { const W = H.slice(); H = W.map((v, i) => v * 0.5 + (W[(i + n - 1) % n] + W[(i + 1) % n]) * 0.25); }
+  // kezdőpont: a leghosszabb, legegyenesebb szakasz
+  const bend = Q.map((_, i) => { let s = 0; for (let k = -10; k <= 26; k++) { const a = Q![(i + k - 1 + 2 * n) % n], b = Q![(i + k + 2 * n) % n], c = Q![(i + k + 1 + 2 * n) % n]; s += Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) / 25; } return s; }); let s0 = 0; for (let i = 1; i < n; i++) if (bend[i] < bend[s0] - 1e-7) s0 = i; Q = Q.map((_, i) => Q![(i + s0) % n]); H = H.map((_, i) => H[(i + s0) % n]);
+  const HALF = 5, X0 = -3072, CH = 256, NC = 24, step = 8, W = (NC * CH) / step + 5, G = new Float32Array(W * W), D = new Float32Array(W * W).fill(1e9), RH = new Float32Array(W * W), g0 = X0 - 2 * step; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) G[j * W + i] = base(g0 + i * step, g0 + j * step);
+  for (let k = 0; k < n; k++) { const [x, z] = Q[k], a = Math.max(0, Math.floor((x - 130 - g0) / step)), b = Math.min(W - 1, Math.ceil((x + 130 - g0) / step)), c = Math.max(0, Math.floor((z - 130 - g0) / step)), d = Math.min(W - 1, Math.ceil((z + 130 - g0) / step)); for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const q = Math.hypot(g0 + i * step - x, g0 + j * step - z), m = j * W + i; if (q < D[m]) { D[m] = q; RH[m] = H[k]; } } }
+  for (let m = 0; m < G.length; m++) if (D[m] < 130) G[m] = lerp(RH[m] - 0.15, G[m], smooth(17, 125, D[m]));
+  const cr = (p0: number, p1: number, p2: number, p3: number, t: number) => p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0))), h = (x: number, z: number) => { const fx = clamp((x - g0) / step, 1, W - 2.001), fz = clamp((z - g0) / step, 1, W - 2.001), ix = fx | 0, iz = fz | 0, tx = fx - ix, q = (j: number) => { const a = j * W + ix; return cr(G[a - 1], G[a], G[a + 1], G[a + 2], tx); }; return cr(q(iz - 1), q(iz), q(iz + 1), q(iz + 2), fz - iz); };
+  const near = (x: number, z: number) => { const i = clamp(Math.round((x - g0) / step), 0, W - 1), j = clamp(Math.round((z - g0) / step), 0, W - 1); return D[j * W + i]; };
+  const landuse = (x: number, z: number) => { const d = near(x, z), v = fbm(x * 0.004, z * 0.004, 3, sd + 9), u = vnoise(x * 0.012, z * 0.012, sd + 10); if (d < 13) return biome === 1 ? 5 : 0; if (biome === 0) return v > 0.56 && d > 24 ? 2 : u > 0.6 ? 1 : 0; if (biome === 1) return v > 0.66 && d > 28 ? 9 : u > 0.35 ? 5 : 1; if (biome === 2) return (v > 0.4 || u > 0.72) && d > 21 ? 2 : u > 0.5 ? 1 : 0; const f = 16 + (Math.floor(Math.abs(vnoise(Math.floor(x / 190), Math.floor(z / 150), sd) * 97)) % 7); return v > 0.62 && d > 26 ? 2 : d < 22 ? 1 : f; };
+  const net = new RoadNet(); net.cs = Uint32Array.from([0, n + 1]); const A = (f: (i: number) => number) => Float32Array.from({ length: n + 1 }, (_, i) => f(i % n)); net.x = A((i) => Q![i][0]); net.z = A((i) => Q![i][1]); net.h = A((i) => H[i]); net.wl = A(() => HALF); net.wr = A(() => HALF); net.sa = new Uint16Array(n + 1); net.attr = [{ c: C.tertiary, lanes: 2, ow: 0, sp: 90, s: 0, br: 0, tu: 0, ly: 0, lit: 0, name: 'Versenypálya', ref: '', rb: 0, lm: 1, steps: 0 }]; net.finish();
+  const path: PathPt[] = Q.map(([x, z], i) => ({ x, z, h: H[i], wl: HALF, wr: HALF, cls: C.tertiary, sp: 130, c: 0, ow: 0 }));
+  return { kind: 'random', meta: { x0: X0, z0: X0, chunk: CH, ncx: NC, ncz: NC, places: [] }, net, dem: { h }, landuse, gantry: [], path, opts: o, biome };
+}

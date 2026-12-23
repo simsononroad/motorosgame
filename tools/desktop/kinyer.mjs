@@ -1,0 +1,14 @@
+// A webes játék kész látványprogramjainak (GLSL) kimentése az asztali változathoz: node tools/desktop/kinyer.mjs [kimeneti mappa]
+import { chromium } from 'playwright-core'; import os from 'os'; import { mkdirSync, writeFileSync } from 'node:fs';
+const out = process.argv[2] ?? '.cache/kinyer'; mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ executablePath: (process.env.MOTO_CHROME || os.homedir() + '/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome'), headless: true, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=gl', '--autoplay-policy=no-user-gesture-required'] });
+const p = await b.newPage({ viewport: { width: 1280, height: 720 } }), logs = []; p.on('pageerror', (e) => logs.push('HIBA ' + e.message.slice(0, 300)));
+await p.goto('http://127.0.0.1:5199/'); await p.waitForFunction(() => window.__game?.ready || window.__game?.err, null, { timeout: 60000 });
+const all = new Map();
+const grab = async (tag) => { const L = await p.evaluate(() => { const r = window.__game.g.e.r, gl = r.getContext(); return r.info.programs.map((q) => { const P = q.program, n = (k) => gl.getProgramParameter(P, k), info = (c, f) => Array.from({ length: n(c) }, (_, i) => { const a = f.call(gl, P, i); return [a.name, a.type, a.size]; }); return { name: q.name, type: q.type, vs: gl.getShaderSource(q.vertexShader), fs: gl.getShaderSource(q.fragmentShader), uniforms: info(gl.ACTIVE_UNIFORMS, gl.getActiveUniform), attrs: info(gl.ACTIVE_ATTRIBUTES, gl.getActiveAttrib) }; }); }); let uj = 0; for (const q of L) { const k = q.name + '|' + q.vs + '|' + q.fs; if (!all.has(k)) { all.set(k, { ...q, tag }); uj++; } } console.log(tag, L.length, 'program,', uj, 'új'); };
+await p.waitForTimeout(2500); await grab('menü');
+await p.evaluate(async () => { const g = window.__game.g; g.leaveShow?.(); const s = g.roadSpot(-82, 90, 0); g.mode = 'free'; await g.spawn('transalp', undefined, s); g.rig.mode = 0; g.rig.cut(); });
+await p.waitForTimeout(3500); await p.waitForFunction(() => !window.__game.g.e.world.cm.busy(), null, { timeout: 30000 }).catch(() => logs.push('a pálya nem töltődött be teljesen')); await p.waitForTimeout(2500); await grab('külső');
+await p.evaluate(() => { const g = window.__game.g; g.rig.mode = 2; g.rig.cut(); }); await p.waitForTimeout(2500); await grab('első személy');
+await p.evaluate(() => { const g = window.__game.g, o = g.me.o.p; g.obs.add({ t: 'cp', x: o[0], y: o[1], z: o[2] + 15, r: 0 }); for (const k of ['Cone', 'cone']) try { const q = g.obs.pool(k); q.m.count = 1; } catch {} }); await p.waitForTimeout(1500); await grab('akadály');
+const L = [...all.values()]; writeFileSync(out + '/programok.json', JSON.stringify(L)); console.log(L.map((q, i) => `${i} ${q.name || '–'} ${q.type} [${q.tag}] u${q.uniforms.length} a:${q.attrs.map((a) => a[0]).join(',')}`).join('\n')); if (logs.length) console.log(logs.join('\n')); await b.close();

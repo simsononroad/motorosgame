@@ -1,0 +1,1055 @@
+{
+ "sections": [
+  {
+   "id": "gfx",
+   "n": "Grafika",
+   "items": [
+    {
+     "k": "preset",
+     "n": "Minőség",
+     "d": "Az automatikus a géphez igazítja a felbontást.",
+     "t": "s",
+     "o": [
+      [
+       "auto",
+       "Automatikus"
+      ],
+      [
+       "low",
+       "Alacsony"
+      ],
+      [
+       "mid",
+       "Közepes"
+      ],
+      [
+       "high",
+       "Magas"
+      ],
+      [
+       "ultra",
+       "Ultra"
+      ],
+      [
+       "custom",
+       "Egyéni"
+      ]
+     ],
+     "f": ""
+    },
+    {
+     "k": "dyn",
+     "n": "Dinamikus felbontás",
+     "d": "Lassulásnál csökkenti a felbontást, hogy folyamatos maradjon.",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "fps",
+     "n": "Cél képkocka",
+     "d": "",
+     "t": "s",
+     "o": [
+      [
+       30,
+       "30"
+      ],
+      [
+       45,
+       "45"
+      ],
+      [
+       60,
+       "60"
+      ],
+      [
+       90,
+       "90"
+      ],
+      [
+       120,
+       "120"
+      ]
+     ],
+     "f": ""
+    },
+    {
+     "k": "scale",
+     "n": "Felbontás",
+     "d": "",
+     "t": "r",
+     "a": 0.4,
+     "b": 1,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "aa",
+     "n": "Élsimítás",
+     "d": "",
+     "t": "s",
+     "o": [
+      [
+       "off",
+       "Nincs"
+      ],
+      [
+       "fxaa",
+       "FXAA"
+      ],
+      [
+       "msaa2",
+       "MSAA 2×"
+      ],
+      [
+       "msaa4",
+       "MSAA 4×"
+      ]
+     ],
+     "f": ""
+    },
+    {
+     "k": "shadow",
+     "n": "Árnyékok",
+     "d": "",
+     "t": "s",
+     "o": [
+      [
+       0,
+       "Ki"
+      ],
+      [
+       1,
+       "Alacsony"
+      ],
+      [
+       2,
+       "Közepes"
+      ],
+      [
+       3,
+       "Magas"
+      ]
+     ],
+     "f": ""
+    },
+    {
+     "k": "dist",
+     "n": "Látótávolság",
+     "d": "",
+     "t": "r",
+     "a": 0.4,
+     "b": 1.6,
+     "s": 0.1,
+     "f": "pc"
+    },
+    {
+     "k": "veg",
+     "n": "Fű sűrűsége",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1.5,
+     "s": 0.1,
+     "f": "pc"
+    },
+    {
+     "k": "grass",
+     "n": "Fű távolsága",
+     "d": "",
+     "t": "r",
+     "a": 15,
+     "b": 90,
+     "s": 5,
+     "f": "m"
+    },
+    {
+     "k": "props",
+     "n": "Tárgyak távolsága",
+     "d": "",
+     "t": "r",
+     "a": 0.4,
+     "b": 2,
+     "s": 0.1,
+     "f": "pc"
+    },
+    {
+     "k": "mirror",
+     "n": "Működő tükrök",
+     "d": "Első személyben, közepes minőségtől.",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "bloom",
+     "n": "Fényudvar",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "blur",
+     "n": "Mozgási elmosás",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.1,
+     "f": "pc"
+    },
+    {
+     "k": "sharp",
+     "n": "Élesítés",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "vig",
+     "n": "Sarkok sötétítése",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "gam",
+     "n": "Fényerő",
+     "d": "",
+     "t": "r",
+     "a": 0.7,
+     "b": 1.4,
+     "s": 0.02,
+     "f": "x"
+    },
+    {
+     "k": "con",
+     "n": "Kontraszt",
+     "d": "",
+     "t": "r",
+     "a": 0.8,
+     "b": 1.3,
+     "s": 0.02,
+     "f": "x"
+    },
+    {
+     "k": "sat",
+     "n": "Színtelítettség",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1.5,
+     "s": 0.02,
+     "f": "x"
+    },
+    {
+     "k": "showFps",
+     "n": "Képkockaszám kiírása",
+     "d": "",
+     "t": "b",
+     "f": ""
+    }
+   ]
+  },
+  {
+   "id": "world",
+   "n": "Világ és forgalom",
+   "items": [
+    {
+     "k": "sky",
+     "n": "Napszak",
+     "d": "",
+     "t": "s",
+     "o": [
+      [
+       "day",
+       "Nappal, felhős"
+      ],
+      [
+       "noon",
+       "Dél, tiszta ég"
+      ],
+      [
+       "morning",
+       "Reggel"
+      ],
+      [
+       "afternoon",
+       "Délután"
+      ],
+      [
+       "sunset",
+       "Naplemente"
+      ],
+      [
+       "dawn",
+       "Hajnal"
+      ],
+      [
+       "overcast",
+       "Borult"
+      ],
+      [
+       "night",
+       "Éjszaka"
+      ]
+     ],
+     "f": ""
+    },
+    {
+     "k": "daycycle",
+     "n": "Napszak magától változik",
+     "d": "",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "wet",
+     "n": "Vizes út",
+     "d": "Csillog és csúszik.",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.1,
+     "f": "wet"
+    },
+    {
+     "k": "traffic",
+     "n": "Forgalom",
+     "d": "",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "tdens",
+     "n": "Forgalom sűrűsége",
+     "d": "",
+     "t": "r",
+     "a": 0.1,
+     "b": 1.5,
+     "s": 0.1,
+     "f": "pc"
+    },
+    {
+     "k": "tspeed",
+     "n": "Forgalom sebessége",
+     "d": "",
+     "t": "r",
+     "a": 0.5,
+     "b": 1.6,
+     "s": 0.1,
+     "f": "pc"
+    },
+    {
+     "k": "tcrash",
+     "n": "Ütközés az autókkal",
+     "d": "Kikapcsolva átmész rajtuk.",
+     "t": "b",
+     "f": ""
+    }
+   ]
+  },
+  {
+   "id": "ride",
+   "n": "Vezetés",
+   "items": [
+    {
+     "k": "auto",
+     "n": "Automata váltó",
+     "d": "Kikapcsolva te váltasz; kuplung nélkül is lehet.",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "abs",
+     "n": "Blokkolásgátló (ABS)",
+     "d": "",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "tc",
+     "n": "Kipörgésgátló",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.1,
+     "f": "pc"
+    },
+    {
+     "k": "wheelie",
+     "n": "Egykerekezés-gátló",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.1,
+     "f": "pc"
+    },
+    {
+     "k": "corner",
+     "n": "Kanyarsegéd",
+     "d": "Nem engedi a tapadás fölé dönteni.",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "airhelp",
+     "n": "Segítség ugrásnál",
+     "d": "A landoláshoz igazítja az orrot.",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.1,
+     "f": "pc"
+    },
+    {
+     "k": "tough",
+     "n": "Strapabírás",
+     "d": "Mekkora ütést bír ki bukás nélkül.",
+     "t": "r",
+     "a": 0.6,
+     "b": 3,
+     "s": 0.1,
+     "f": "x"
+    },
+    {
+     "k": "immortal",
+     "n": "Halhatatlan mód",
+     "d": "Csak szabad motorozásban.",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "power",
+     "n": "Motorerő szorzó",
+     "d": "Csak szabad motorozásban.",
+     "t": "r",
+     "a": 0.5,
+     "b": 2,
+     "s": 0.05,
+     "f": "x"
+    },
+    {
+     "k": "autotuck",
+     "n": "Magától ráhasal",
+     "d": "",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "fuel",
+     "n": "Fogy az üzemanyag",
+     "d": "Szabad motorozásban, tízszeres fogyasztással. Üres tanknál a visszaállás gomb tölti fel.",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "reverse",
+     "n": "Hátratolás álló helyzetből",
+     "d": "",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "unit",
+     "n": "Mértékegység",
+     "d": "",
+     "t": "s",
+     "o": [
+      [
+       "kmh",
+       "km/h"
+      ],
+      [
+       "mph",
+       "mph"
+      ]
+     ],
+     "f": ""
+    }
+   ]
+  },
+  {
+   "id": "cam",
+   "n": "Kamera",
+   "items": [
+    {
+     "k": "cam",
+     "n": "Alap nézet",
+     "d": "",
+     "t": "s",
+     "o": [
+      [
+       0,
+       "Külső"
+      ],
+      [
+       1,
+       "Külső, távoli"
+      ],
+      [
+       2,
+       "Első személy"
+      ],
+      [
+       3,
+       "Műszerfal"
+      ],
+      [
+       4,
+       "Oldalsó"
+      ],
+      [
+       5,
+       "Filmes"
+      ]
+     ],
+     "f": ""
+    },
+    {
+     "k": "fov1",
+     "n": "Látószög első személyben",
+     "d": "",
+     "t": "r",
+     "a": 65,
+     "b": 125,
+     "s": 1,
+     "f": "deg"
+    },
+    {
+     "k": "eyefwd",
+     "n": "Szemtávolság a műszerektől",
+     "d": "Nagyobb érték: közelebb a műszerfalhoz.",
+     "t": "r",
+     "a": -0.15,
+     "b": 0.16,
+     "s": 0.01,
+     "f": "cm"
+    },
+    {
+     "k": "fov3",
+     "n": "Látószög külső nézetben",
+     "d": "",
+     "t": "r",
+     "a": 55,
+     "b": 115,
+     "s": 1,
+     "f": "deg"
+    },
+    {
+     "k": "cdist",
+     "n": "Kamera távolsága",
+     "d": "",
+     "t": "r",
+     "a": 0.6,
+     "b": 1.8,
+     "s": 0.05,
+     "f": "x"
+    },
+    {
+     "k": "cheight",
+     "n": "Kamera magassága",
+     "d": "",
+     "t": "r",
+     "a": 0.5,
+     "b": 2,
+     "s": 0.05,
+     "f": "x"
+    },
+    {
+     "k": "csmooth",
+     "n": "Lágyság",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "horizon",
+     "n": "Vízszintben tartott horizont",
+     "d": "Első személyben, dőléskor.",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "look",
+     "n": "Benéz a kanyarba",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "speedfov",
+     "n": "Sebességérzet",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "shake",
+     "n": "Rázkódás",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "msens",
+     "n": "Egérérzékenység",
+     "d": "",
+     "t": "r",
+     "a": 0.2,
+     "b": 3,
+     "s": 0.1,
+     "f": "x"
+    },
+    {
+     "k": "minv",
+     "n": "Fordított egér Y",
+     "d": "",
+     "t": "b",
+     "f": ""
+    }
+   ]
+  },
+  {
+   "id": "snd",
+   "n": "Hang",
+   "items": [
+    {
+     "k": "mute",
+     "n": "Némítás",
+     "d": "",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "vol",
+     "n": "Fő hangerő",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "veng",
+     "n": "Motorhang",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1.5,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "vopp",
+     "n": "Ellenfelek",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1.5,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "vwind",
+     "n": "Szél",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1.5,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "vtyre",
+     "n": "Gumi és ütközés",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1.5,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "vtraf",
+     "n": "Forgalom",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1.5,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "vamb",
+     "n": "Környezet",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1.5,
+     "s": 0.05,
+     "f": "pc"
+    },
+    {
+     "k": "vui",
+     "n": "Menühangok",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1.5,
+     "s": 0.05,
+     "f": "pc"
+    }
+   ]
+  },
+  {
+   "id": "ctl",
+   "n": "Irányítás",
+   "items": [
+    {
+     "k": "sens",
+     "n": "Kormány érzékenysége",
+     "d": "",
+     "t": "r",
+     "a": 0.4,
+     "b": 1.6,
+     "s": 0.05,
+     "f": "x"
+    },
+    {
+     "k": "kspeed",
+     "n": "Billentyűs kormány gyorsasága",
+     "d": "",
+     "t": "r",
+     "a": 0.4,
+     "b": 2,
+     "s": 0.05,
+     "f": "x"
+    },
+    {
+     "k": "tr0",
+     "n": "Gázravasz: itt kezd fogni",
+     "d": "A ravasz ennyi behúzásánál kezd gázt adni.",
+     "t": "r",
+     "a": 0,
+     "b": 0.6,
+     "s": 0.01,
+     "f": "pc"
+    },
+    {
+     "k": "tr1",
+     "n": "Gázravasz: itt van teljes gáz",
+     "d": "",
+     "t": "r",
+     "a": 0.4,
+     "b": 1,
+     "s": 0.01,
+     "f": "pc"
+    },
+    {
+     "k": "clb",
+     "n": "Kuplung fogáspontja",
+     "d": "A bal ravasz ennél az állásnál csúsztat.",
+     "t": "r",
+     "a": 0.25,
+     "b": 0.75,
+     "s": 0.01,
+     "f": "pc"
+    },
+    {
+     "k": "rsb",
+     "n": "Jobb kar lefelé: első fék",
+     "d": "Fokozatosan adagolható. Kikapcsolva a kar csak nézelődésre való.",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "curve",
+     "n": "Kar görbéje",
+     "d": "",
+     "t": "r",
+     "a": 1,
+     "b": 2.5,
+     "s": 0.1,
+     "f": "x"
+    },
+    {
+     "k": "dead",
+     "n": "Kar holtjátéka",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 0.3,
+     "s": 0.01,
+     "f": "pc"
+    },
+    {
+     "k": "vib",
+     "n": "Rezgés",
+     "d": "",
+     "t": "r",
+     "a": 0,
+     "b": 1,
+     "s": 0.1,
+     "f": "pc"
+    },
+    {
+     "k": "invert",
+     "n": "Fordított testsúly",
+     "d": "",
+     "t": "b",
+     "f": ""
+    }
+   ]
+  },
+  {
+   "id": "hud",
+   "n": "Kijelző",
+   "items": [
+    {
+     "k": "hud",
+     "n": "Kijelző",
+     "d": "",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "hudGauge",
+     "n": "Sebességmérő",
+     "d": "",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "hudMap",
+     "n": "Térkép",
+     "d": "",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "mapRot",
+     "n": "Térkép menetirány szerint fordul",
+     "d": "",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "mapZoom",
+     "n": "Térkép nagyítása",
+     "d": "",
+     "t": "r",
+     "a": 0.5,
+     "b": 2.5,
+     "s": 0.1,
+     "f": "x"
+    },
+    {
+     "k": "hudInfo",
+     "n": "Utcanév és felirat",
+     "d": "",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "hudHints",
+     "n": "Billentyűsúgó",
+     "d": "",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "hudScale",
+     "n": "Kijelző mérete",
+     "d": "",
+     "t": "r",
+     "a": 0.7,
+     "b": 1.5,
+     "s": 0.05,
+     "f": "x"
+    },
+    {
+     "k": "names",
+     "n": "Nevek a versenyzők fölött",
+     "d": "",
+     "t": "b",
+     "f": ""
+    }
+   ]
+  },
+  {
+   "id": "race",
+   "n": "Verseny",
+   "items": [
+    {
+     "k": "opp",
+     "n": "Ellenfelek száma",
+     "d": "",
+     "t": "r",
+     "a": 1,
+     "b": 9,
+     "s": 1,
+     "f": "int"
+    },
+    {
+     "k": "diff",
+     "n": "Ellenfelek tudása",
+     "d": "",
+     "t": "s",
+     "o": [
+      [
+       0,
+       "Könnyű"
+      ],
+      [
+       1,
+       "Közepes"
+      ],
+      [
+       2,
+       "Nehéz"
+      ]
+     ],
+     "f": ""
+    },
+    {
+     "k": "laps",
+     "n": "Körök száma",
+     "d": "Körpályákon.",
+     "t": "r",
+     "a": 1,
+     "b": 8,
+     "s": 1,
+     "f": "int"
+    },
+    {
+     "k": "oppCol",
+     "n": "Ütközés az ellenfelekkel",
+     "d": "",
+     "t": "b",
+     "f": ""
+    },
+    {
+     "k": "help",
+     "n": "Segítség három bukás után",
+     "d": "Ha egy szakaszon háromszor elbuksz, az akadály mögül folytatod.",
+     "t": "b",
+     "f": ""
+    }
+   ]
+  }
+ ],
+ "preset": {
+  "low": {
+   "scale": 0.6,
+   "aa": "fxaa",
+   "shadow": 1,
+   "dist": 0.6,
+   "veg": 0.3,
+   "grass": 25,
+   "props": 0.6,
+   "mirror": false,
+   "blur": 0,
+   "bloom": 0.25
+  },
+  "mid": {
+   "scale": 0.8,
+   "aa": "fxaa",
+   "shadow": 1,
+   "dist": 0.8,
+   "veg": 0.6,
+   "grass": 35,
+   "props": 0.8,
+   "mirror": false,
+   "blur": 0.4,
+   "bloom": 0.35
+  },
+  "high": {
+   "scale": 1,
+   "aa": "msaa2",
+   "shadow": 2,
+   "dist": 1,
+   "veg": 1,
+   "grass": 45,
+   "props": 1,
+   "mirror": true,
+   "blur": 0.5,
+   "bloom": 0.35
+  },
+  "ultra": {
+   "scale": 1,
+   "aa": "msaa4",
+   "shadow": 3,
+   "dist": 1.3,
+   "veg": 1.3,
+   "grass": 70,
+   "props": 1.5,
+   "mirror": true,
+   "blur": 0.5,
+   "bloom": 0.35
+  }
+ },
+ "skies": [
+  [
+   "day",
+   "Nappal, felhős"
+  ],
+  [
+   "noon",
+   "Dél, tiszta ég"
+  ],
+  [
+   "morning",
+   "Reggel"
+  ],
+  [
+   "afternoon",
+   "Délután"
+  ],
+  [
+   "sunset",
+   "Naplemente"
+  ],
+  [
+   "dawn",
+   "Hajnal"
+  ],
+  [
+   "overcast",
+   "Borult"
+  ],
+  [
+   "night",
+   "Éjszaka"
+  ]
+ ]
+}

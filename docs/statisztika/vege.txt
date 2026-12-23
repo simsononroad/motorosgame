@@ -1,0 +1,1 @@
+Az asztali (Rust) játék december 23-án késő este mindent tud, amit a böngészős. Hátravan a Windowsos változat frissítése és egy próba igazi kontrollerrel.

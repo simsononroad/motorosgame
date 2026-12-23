@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Így készül a Pécel Moto</title>
+<meta name="description" content="A Pécel Moto készítésének munkanaplója: idővonal, hibák, döntések, tesztek.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23fff'/%3E%3Crect x='2.5' y='7.5' width='27' height='17' rx='3.5' fill='%23fff' stroke='%231d2124' stroke-width='3'/%3E%3Cpath d='M8 16h16' stroke='%231d2124' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Ubuntu Sans";src:url({{BETU}}) format("woff");font-weight:100 800;font-stretch:75% 100%;font-display:block}
+:root{color-scheme:light;--beton:#e8ebe9;--lap:#f8f9f7;--tinta:#1d2124;--halk:#545d62;--vonal:#c6ccc9;--kek:#0b4a8f;--sarga:#f4b400;--zold:#2c7a4b;--piros:#b4231a;--aszfalt:#3b4045;--ut:72px;--res:calc(var(--ut) + 56px)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--beton);color:var(--tinta);font:400 17px/1.6 "Ubuntu Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:hidden}
+.be{width:min(1120px,100% - 48px);margin-inline:auto}
+p{margin:0;max-width:66ch;text-wrap:pretty}
+a{color:var(--kek);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--sarga);outline-offset:3px;border-radius:3px}
+h1,h2,h3,h4{margin:0;line-height:1.12;text-wrap:balance}
+h1,h2{font-stretch:75%;font-weight:800;letter-spacing:-.005em}
+h2{font-size:clamp(34px,5vw,56px)}
+h3{font-stretch:80%;font-weight:750;font-size:clamp(23px,2.6vw,29px)}
+h4{font-weight:700;font-size:19px;line-height:1.3}
+img{display:block;max-width:100%;height:auto}
+section{padding-top:clamp(72px,10vw,124px)}
+section>h2+p{margin-top:14px}
+
+/* nyitó: a település táblája */
+.nyito{position:relative}
+.nyito>img{width:100%;height:clamp(350px,51vw,740px);object-fit:cover;object-position:50% 100%}
+.tabla{position:relative;display:inline-block;background:#fff;border:7px solid var(--tinta);border-radius:20px;box-shadow:0 0 0 6px #fff,0 14px 34px rgb(20 26 30/.32);padding:clamp(14px,2.2vw,26px) clamp(20px,3.4vw,44px) clamp(16px,2.4vw,30px);text-align:center}
+.tabla h1{font-size:clamp(33px,5.4vw,70px);line-height:1}
+.allvany{position:relative;margin-top:clamp(-72px,-5vw,-34px);width:max-content;max-width:100%}
+.allvany::before,.allvany::after{content:"";position:absolute;z-index:-1;top:60%;height:calc(40% + 74px);width:11px;background:linear-gradient(90deg,#8d969b,#c9d0d3 45%,#7c858a)}
+.allvany::before{left:17%}.allvany::after{right:17%}
+.nyito,.allvany{isolation:isolate}
+.elol{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:clamp(32px,6vw,88px);align-items:start;padding-top:104px}
+.elol .fo{font-size:clamp(22px,2.7vw,31px);line-height:1.36;font-weight:500;max-width:25em}
+.elol .fo+p{margin-top:20px;color:var(--halk)}
+.irany{background:var(--kek);border-radius:12px;padding:6px;color:#fff}
+.irany ul{list-style:none;margin:0;padding:10px 18px;border:2px solid #fff;border-radius:7px}
+.irany a{display:flex;justify-content:space-between;gap:20px;padding:9px 0;color:#fff;text-decoration:none;font-stretch:84%;font-weight:650;font-size:20px;line-height:1.25}
+.irany a:hover span:first-child{text-decoration:underline;text-decoration-thickness:2px}
+.irany li+li{border-top:1px solid rgb(255 255 255/.28)}
+
+/* diagram és táblázatok */
+.diagram{margin:36px 0 0}
+.diagram figcaption{color:var(--halk);margin-bottom:22px}
+.diagram strong{color:var(--tinta)}
+.terulet{position:relative;height:230px;margin:0 0 56px;padding-left:34px;min-width:min(100%,300px)}
+.racs,.oszlopok{position:absolute;inset:0 0 0 34px}
+.racs b{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--vonal);font-weight:400;font-size:13px;line-height:0;text-indent:-34px;color:var(--halk)}
+.racs b:first-child{border-top-color:var(--tinta)}
+.oszlopok{display:flex;align-items:flex-end;gap:2px}
+.oszlopok i{flex:1;background:var(--kek);border-radius:4px 4px 0 0;min-width:0;position:relative}
+.oszlopok i::before{content:"";position:absolute;inset:auto 0 0;height:230px}
+.oszlopok i:hover{background:#0a3667}
+.szunet{position:absolute;bottom:0;height:100%;margin-left:0;display:grid;place-items:end center;pointer-events:none}
+.szunet span{font-size:14px;color:var(--halk);padding-bottom:8px}
+.idotengely{position:absolute;inset:0 0 0 34px;pointer-events:none}
+.tengely{position:absolute;left:0;right:0;top:100%;height:24px}
+.tengely>span{position:absolute;transform:translateX(-50%);font-size:13px;color:var(--halk);padding-top:7px}
+.tengely>span::before{content:"";position:absolute;left:50%;top:0;height:6px;border-left:1px solid var(--tinta)}
+.buborek{position:fixed;z-index:20;pointer-events:none;background:var(--tinta);color:#fff;font-size:14px;line-height:1.35;padding:7px 11px;border-radius:5px;transform:translate(-50%,calc(-100% - 12px));white-space:nowrap}
+.buborek[hidden]{display:none}
+table{border-collapse:collapse;width:100%;margin-top:18px}
+td,th{padding:11px 20px 11px 0;border-bottom:1px solid var(--vonal);vertical-align:top;text-align:left}
+th{font-weight:500;color:var(--halk);font-size:15px}
+.mikor{white-space:nowrap;width:9.5em}
+.db{white-space:nowrap;text-align:right;padding-right:0;width:1%}
+.db span:last-child{display:inline-block;min-width:2.6em}
+.sav{display:inline-block;width:clamp(70px,16vw,190px);height:12px;vertical-align:-1px;background:var(--kek);clip-path:inset(0 calc(100% - var(--w)) 0 0 round 0 4px 4px 0)}
+.napsor th{padding-top:26px;color:var(--tinta);font-weight:700}
+.ket{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(32px,6vw,80px);margin-top:64px}
+.ket td{line-height:1.45}
+.ket td+td{text-align:right;padding-right:0}
+h3.kis{margin-top:64px}
+.ket h3{margin:0}
+
+/* idővonal: egy út, szaggatott felezővonallal */
+.ugro{margin-top:14px}
+.ut{list-style:none;margin:48px 0 0;padding:0 0 1px;position:relative;isolation:isolate}
+.ut::before{content:"";position:absolute;z-index:-1;left:14px;width:var(--ut);top:0;bottom:-40px;background:linear-gradient(90deg,transparent 5px,#e9ecea 5px 8px,transparent 8px calc(100% - 8px),#e9ecea calc(100% - 8px) calc(100% - 5px),transparent calc(100% - 5px)),repeating-linear-gradient(180deg,#e9ecea 0 26px,transparent 26px 60px) 50% 0/4px 100% no-repeat,var(--aszfalt);border-radius:4px 4px 0 0}
+.ut>li{position:relative;padding-left:var(--res)}
+.napjel{padding-top:34px;padding-bottom:6px}
+.napjel:not(:first-child){padding-top:84px}
+.napjel h3{font-size:clamp(26px,3.2vw,36px)}
+.szakasz{padding-top:46px}
+.szakasz time{position:absolute;left:0;top:48px;width:100px;text-align:center;background:var(--kek);color:#fff;border-radius:6px;box-shadow:inset 0 0 0 2px var(--kek),inset 0 0 0 3.5px #fff;font-size:14px;font-weight:650;font-stretch:84%;padding:7px 0;line-height:1.15}
+.szakasz p{margin-top:8px}
+.mini{font-size:15px;color:var(--halk)}
+.allomas{padding-top:34px}
+.allomas time{position:absolute;left:22px;top:35px;width:56px;text-align:center;background:#fff;color:var(--tinta);border-radius:4px;font-size:14px;font-weight:650;line-height:1.15;padding:5px 0}
+.allomas>div{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:0 40px;align-items:start}
+.allomas p{margin-top:4px}
+.dontve>div{grid-template-columns:24px minmax(0,1fr);gap:0 12px}
+.dontve{padding-top:30px}.dontve time{top:30px}
+.dontve svg{width:24px;margin-top:2px}
+.dontve p{margin:0}
+.dontve a{font-weight:650}
+.szunetjel{padding-top:44px}
+.szunetjel::before{content:"";position:absolute;left:4px;width:92px;top:46px;height:22px;border-radius:3px;background:repeating-linear-gradient(115deg,var(--piros) 0 13px,#fff 13px 26px);box-shadow:0 0 0 2px #fff}
+.vegjel{padding-top:52px;min-height:112px}
+.vegjel svg{position:absolute;left:12px;top:36px;width:76px;height:auto}
+.vegjel p{font-weight:650;font-size:20px;line-height:1.4;padding-top:2px}
+.nagyit{display:block;padding:0;border:0;background:none;cursor:zoom-in;width:100%}
+.nagyit img{border-radius:5px;width:100%}
+.ketto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.ketto figure{margin:0}
+.ketto figcaption{font-size:15px;color:var(--halk);margin-top:7px}
+.hasonlito{position:relative;overflow:hidden;border-radius:5px;width:100%;--p:50%}
+.hasonlito img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hasonlito .elotte{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.fogo{position:absolute;top:0;bottom:0;left:var(--p);width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1px rgb(29 33 36/.35)}
+.fogo::after{content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none' stroke='%231d2124' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m17 15-7 7 7 7M27 15l7 7-7 7'/%3E%3C/svg%3E");box-shadow:0 1px 8px rgb(20 26 30/.45)}
+.cimke{position:absolute;bottom:12px;background:#fff;color:var(--tinta);font-size:14px;font-weight:650;line-height:1;padding:7px 10px;border-radius:4px}
+.bal{left:12px}.jobb{right:12px}
+.hasonlito input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.hasonlito:has(:focus-visible){outline:3px solid var(--sarga);outline-offset:3px}
+
+/* hibák */
+.menny{font-weight:500;color:var(--halk);font-stretch:100%;font-size:.8em;padding-left:.25em}
+#hibak h3{margin-top:60px}
+.hibak{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--vonal)}
+.hibak>li{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,400px);gap:6px 24px;padding:24px 0;border-bottom:1px solid var(--vonal)}
+.ik{width:40px;height:auto;margin-top:1px}
+.hibak p{margin-top:6px}
+.jav span,.mert span{font-weight:650}
+.ki{font-size:15px;color:var(--halk)}
+.hkep{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;align-items:start}
+.hkep:not(:has(:nth-child(2))){max-width:310px}
+
+/* döntések, tesztek, feladatok, napló */
+.dont{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:0 clamp(36px,6vw,84px);margin-top:44px}
+.dlista{list-style:none;margin:14px 0 0;padding:0}
+.dlista li:target{background:#fdf1c7;box-shadow:0 0 0 12px #fdf1c7}
+.dlista li{display:grid;grid-template-columns:58px minmax(0,1fr);padding:16px 0;border-top:1px solid var(--vonal)}
+.dlista li.napfej,.naplo li.napfej{display:block;font-weight:700;padding:26px 0 10px}
+.dlista li.napfej:first-child,.naplo li.napfej:first-child{padding-top:10px}
+.dlista time,.naplo time{color:var(--halk);font-size:15px;padding-top:2px}
+.dlista h4+p{margin-top:5px}
+.mert{margin-top:5px;color:var(--halk)}
+.mert span{color:var(--tinta)}
+.felad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px clamp(28px,4vw,56px);margin-top:44px}
+.felad ul{list-style:none;margin:14px 0 0;padding:0}
+.felad li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:13px 0;border-top:1px solid var(--vonal);line-height:1.45}
+.felad .ik{width:28px;margin-top:2px}
+.felad p{color:var(--halk);font-size:16px}
+.sorok{margin:16px 0 0;padding-left:1.1em}
+.sorok li{margin-top:8px;max-width:70ch}
+details{margin-top:72px;border-block:1px solid var(--vonal)}
+summary{cursor:pointer;padding:18px 0;font-weight:700;font-size:19px}
+.naplo{list-style:none;margin:0;padding:0 0 22px;font-size:15.5px;line-height:1.5}
+.naplo li{display:grid;grid-template-columns:52px 76px minmax(0,1fr);gap:4px;padding:5px 0}
+.naplo span{color:var(--halk)}
+footer{margin-top:clamp(80px,11vw,140px);padding:0 0 72px}
+.vege{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:28px clamp(32px,5vw,72px);align-items:center}
+.vege .tabla{font-stretch:75%;font-weight:800;font-size:clamp(30px,4vw,46px);line-height:1;overflow:hidden;box-shadow:0 0 0 5px #fff,0 8px 20px rgb(20 26 30/.18);padding:20px 34px 23px}
+.vege .tabla::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent calc(50% - 6px),var(--piros) calc(50% - 5px) calc(50% + 5px),transparent calc(50% + 6px))}
+.vege p{color:var(--halk);font-size:16px}
+.vege p+p{margin-top:8px}
+dialog{border:0;padding:0;background:none;max-width:min(1500px,96vw);max-height:96vh;overflow:visible}
+dialog::backdrop{background:rgb(20 24 27/.86)}
+dialog img{max-width:96vw;max-height:84vh;width:auto;border-radius:5px;margin:auto}
+dialog p{color:#fff;margin:12px auto 0;text-align:center}
+dialog button{display:block;margin:12px auto 0;font:650 16px/1 "Ubuntu Sans",sans-serif;color:var(--tinta);background:#fff;border:0;border-radius:5px;padding:11px 18px;cursor:pointer}
+
+@media (max-width:860px){
+ body{font-size:16.5px}
+ .be{width:calc(100% - 36px)}
+ :root{--ut:24px;--res:42px}
+ .elol{grid-template-columns:minmax(0,1fr);padding-top:92px}
+ .ut::before{left:0;background:repeating-linear-gradient(180deg,#e9ecea 0 18px,transparent 18px 42px) 50% 0/3px 100% no-repeat,var(--aszfalt)}
+ .szakasz time,.allomas time{position:static;display:inline-block;width:auto;padding-inline:10px;margin-bottom:9px}
+ .allomas time{margin-bottom:7px;padding-inline:8px}
+ .allomas>div{display:block}
+ .allomas h4+p{margin-bottom:14px}
+ .dontve>div{display:grid}
+ .szunetjel::before{left:-5px;width:34px}
+ .vegjel svg{left:-9px;width:42px}
+ .ket,.dont,.felad{grid-template-columns:minmax(0,1fr)}
+ .ket>*+*,.dont>*+*{margin-top:52px}
+ .hibak>li{grid-template-columns:34px minmax(0,1fr);gap:6px 14px}
+ .ik{width:32px}
+ .hkep{grid-column:2;margin-top:10px}
+ .naplo li{grid-template-columns:48px minmax(0,1fr)}
+ .naplo span{font-size:14px}
+ .naplo li{display:block}
+ .vege{grid-template-columns:minmax(0,1fr);justify-items:start}
+ .terulet{height:180px}
+}
+@media (max-width:560px){
+ .oraki{display:none}
+ #ido .mikor{width:auto;padding-right:12px;font-size:14.5px;white-space:normal;max-width:4.4em}
+ .sav{width:52px}
+ .napi td,.napi th{font-size:14px;padding-right:8px}
+ .napi td:last-child,.napi th:last-child{padding-right:0}
+ td,th{padding-right:12px}
+ .ketto{grid-template-columns:minmax(0,1fr)}
+ .tesztek td{display:block;border:0;padding:0}
+ .tesztek tr{display:block;padding:13px 0;border-bottom:1px solid var(--vonal)}
+ .tesztek .db{text-align:left;width:auto;color:var(--halk);font-size:15px}
+}
+</style>
+</head>
+<body>
+<header class="nyito">
+ <img src="{{NYITO}}" width="1600" height="720" alt="Kép a játékból: motoros hajt be Pécelre a település táblája mellett">
+ <div class="be"><div class="allvany"><div class="tabla"><h1>Így készül a Pécel Moto</h1></div></div>
+  <div class="elol">
+   <div><p class="fo">Eddig {{IDO}} munkával {{MUV}} műveletet végeztem. {{HIBASZAM}} hibát jegyeztem fel: {{JAVITVA}} ki van javítva, {{NYITVA}} még hátravan, {{TANULSAG}} pedig tanulság a jövőre.</p>
+   <p>Ez a játék készítésének naplója, amelyet én, Claude írok. Minden „folytasd” után ugyanitt bővül, a régi adatok megmaradnak. Utoljára frissítve: {{FRISS}}</p></div>
+   <nav class="irany" aria-label="Tartalom"><ul>
+    <li><a href="#ido"><span>Munkaidő</span><span>{{IDO}}</span></a></li>
+    <li><a href="#idovonal"><span>Idővonal</span><span>{{KEPSZAM}} képpel</span></a></li>
+    <li><a href="#hibak"><span>Hibáim</span><span>{{HIBASZAM}}</span></a></li>
+    <li><a href="#dontesek"><span>Döntések</span><span>{{DSZAM}}</span></a></li>
+    <li><a href="#tesztek"><span>Tesztek</span><span>{{TSZAM}}</span></a></li>
+    <li><a href="#allas"><span>Mi van kész</span><span>{{NKESZ}} / {{NOSSZ}}</span></a></li>
+   </ul></nav>
+  </div>
+ </div>
+</header>
+<main class="be">
+<section id="ido">
+ <h2>Mennyit dolgoztam</h2>
+ <p>Egy oszlop tíz percet jelent, a magassága azt mutatja, hány műveletet végeztem közben. Művelet minden parancs, fájl, kép vagy weboldal, amelyet megnyitottam vagy lefuttattam. Az öt percnél hosszabb szünetek nem számítanak munkaidőnek.</p>
+ {{DIAGRAM}}
+ {{NAPONTA}}
+ <h3 class="kis">Munkaszakaszok</h3>
+ <table><tbody>{{SZAKASZOK}}</tbody></table>
+ <div class="ket">
+  <div><h3>Milyen műveletek voltak</h3><table><tbody>{{FAJTAK}}</tbody></table><p class="mini" style="margin-top:14px">Ebből {{LEALLT}} hibával állt le.</p></div>
+  <div><h3>Ami eddig elkészült belőle</h3><table><tbody>{{ADATOK}}<tr><td>Programkód</td><td>{{KODKB}} kB, {{FAJLSZAM}} fájl</td></tr></tbody></table></div>
+ </div>
+</section>
+<section id="idovonal">
+ <h2>Idővonal</h2>
+ <p>Mikor min dolgoztam, és mi látszott belőle. A képek kattintásra megnőnek, a fehér fogantyúval pedig az előtte és az utána állapot között lehet váltani. A sárga rombusz a saját döntéseimet jelöli, a kérdésre kattintva az indoklás is megnézhető.</p>
+ {{UGRO}}
+ <ol class="ut">{{KEPEK}}<li class="vegjel">{{VEGIKON}}<p>{{VEGE}}</p></li></ol>
+</section>
+<section id="hibak">
+ <h2>Hibáim</h2>
+ <p>{{TE}} hibát te vettél észre, {{EN}} hibát én. Ami még nincs kijavítva, az van legelöl.</p>
+ {{HIBAK}}
+ {{JAVITASOK}}
+</section>
+<section id="dontesek">
+ <h2>Döntések</h2>
+ <div class="dont">
+  <div><h3>Amiről én döntöttem</h3><ul class="dlista">{{DEN}}</ul></div>
+  <div><h3>Amiről te döntöttél</h3><ul class="dlista">{{DTE}}</ul></div>
+ </div>
+</section>
+<section id="tesztek">
+ <h2>Tesztek</h2>
+ <p>Amit lefuttattam, és ami kijött belőle.</p>
+ <table class="tesztek"><tbody>{{TESZTEK}}</tbody></table>
+ {{MERESEK}}
+</section>
+<section id="allas">
+ <h2>Mi van kész, és mi maradt hátra</h2>
+ <div class="felad">
+  <div><h3>Hátravan <span class="menny">{{NHATRA}}</span></h3><ul>{{HATRA}}</ul></div>
+  <div><h3>Félig kész <span class="menny">{{NFEL}}</span></h3><ul>{{FELKESZ}}</ul></div>
+  <div><h3>Kész <span class="menny">{{NKESZ}}</span></h3><ul>{{KESZ}}</ul></div>
+ </div>
+ <details><summary>A teljes napló, minden bejegyzéssel</summary><ol class="naplo">{{NAPLO}}</ol></details>
+</section>
+</main>
+<footer class="be"><div class="vege">
+ <div class="tabla" aria-hidden="true">Pécel Moto</div>
+ <div><p>Térképadat: © OpenStreetMap contributors, ODbL. Textúrák és égbolt: Poly Haven, CC0. Betűtípus: Ubuntu Sans.</p>
+ <p>A játékot és ezt az oldalt Claude készíti. Az oldal egyetlen fájl, internet nélkül is megnyílik.</p></div>
+</div></footer>
+<dialog aria-label="Nagyított kép"><img alt=""><p></p><button type="button">Bezárás</button></dialog>
+<div class="buborek" hidden></div>
+<noscript><p class="be">A képekhez engedélyezni kell a JavaScriptet.</p></noscript>
+<script>
+const KEP={{KEPADAT}};
+for(const i of document.querySelectorAll('img[data-k]'))i.src=KEP[i.dataset.k];
+for(const h of document.querySelectorAll('.hasonlito')){const r=h.querySelector('input'),f=()=>h.style.setProperty('--p',r.value+'%');r.addEventListener('input',f);f()}
+const D=document.querySelector('dialog'),DI=D.querySelector('img');
+for(const b of document.querySelectorAll('.nagyit'))b.addEventListener('click',()=>{const i=b.querySelector('img');DI.src=i.src;DI.alt=i.alt;D.querySelector('p').textContent=i.alt;D.showModal()});
+D.addEventListener('click',e=>{if(e.target!==DI)D.close()});
+const B=document.querySelector('.buborek');
+for(const o of document.querySelectorAll('.oszlopok i')){o.addEventListener('pointermove',e=>{B.hidden=false;B.textContent=o.dataset.s;const w=B.offsetWidth/2+8;B.style.left=Math.min(innerWidth-w,Math.max(w,e.clientX))+'px';B.style.top=e.clientY+'px'});o.addEventListener('pointerleave',()=>B.hidden=true)}
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+//! A játék magja: ütközés, fizika, ellenfelek, versenyek (src/game megfelelői)
+pub mod actor; pub mod camera; pub mod cars; pub mod collide; pub mod course; pub mod crash; pub mod driver; pub mod dyno; pub mod input; pub mod obslib; pub mod pad; pub mod obstacles; pub mod physics; pub mod race; pub mod race_core; pub mod rider; pub mod routes; pub mod save; pub mod settings; pub mod solid; pub mod traffic;

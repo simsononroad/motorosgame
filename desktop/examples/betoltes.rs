@@ -1,0 +1,8 @@
+//! Próba: Pécel belvárosának betöltése háttérszálakkal, majd egy 40 m/s-os út alatt a folyamatos utántöltés.
+use glam::DVec3; use motor::{game::collide::Collider, world::{stream::*, wd::load_pecel}}; use std::{sync::Arc, time::{Duration, Instant}};
+fn main() {
+    let t = Instant::now(); let w = Arc::new(load_pecel().unwrap()); println!("térképadat: {} ms", t.elapsed().as_millis()); let mut col = Collider::world(w.clone()); let n = (std::thread::available_parallelism().map_or(4, |n| n.get()) / 2).clamp(2, 6); let mut s = Stream::new(w, n); let mut p = DVec3::new(-82., 0., 90.); let t = Instant::now(); let mut near = None;
+    loop { s.update(p, DVec3::ZERO, 4, &mut col); if near.is_none() && s.loaded(p, 220.) { near = Some(t.elapsed().as_millis()); } if s.busy() == 0 && s.n > 0 { break; } std::thread::sleep(Duration::from_millis(4)); if t.elapsed().as_secs() > 90 { println!("időtúllépés"); break; } }
+    println!("{n} szál; közvetlen környék: {near:?} ms, minden: {} ms, {} darab, átlag {:.1} ms/darab, ütköző: {}", t.elapsed().as_millis(), s.n, s.ms / s.n as f64, col.cells.len()); let (n0, mut hole, mut worst, mut fr) = (s.n, 0, 0f64, 0); let v = DVec3::new(40., 0., 0.);
+    let t = Instant::now(); while t.elapsed().as_secs_f64() < 20. { p += v / 60.; let a = Instant::now(); s.update(p, v, 2, &mut col); worst = worst.max(a.elapsed().as_secs_f64() * 1e3); fr += 1; if !s.loaded(p, 60.) { hole += 1; } std::thread::sleep(Duration::from_micros(16_000)); } println!("út: {fr} képkocka, {} új darab, legrosszabb frissítés {worst:.2} ms, hiányzó talaj {hole} képkockában", s.n - n0);
+}

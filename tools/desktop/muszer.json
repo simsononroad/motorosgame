@@ -1,0 +1,5 @@
+{ "allo": { "fuel": 1, "temp": 60, "time": 780, "n": true, "abs": true, "tc": true, "amb": 22 },
+  "megy": { "speed": 87, "rpmK": 0.8, "gear": 4, "fuel": 0.55, "odo": 12345.6, "trip": 78.9, "temp": 91, "time": 834, "high": true, "left": true, "abs": true, "tc": true, "amb": 21, "lean": 23, "thr": 0.6, "leanMax": 41, "rpmMaxK": 0.9 },
+  "nav": { "speed": 48, "rpmK": 0.4, "gear": 3, "fuel": 0.3, "odo": 901.2, "trip": 12.3, "temp": 85, "time": 1322, "right": true, "abs": true, "tc": true, "amb": 9, "lean": -12, "thr": 0.2, "leanMax": 33, "rpmMaxK": 0.6, "nav": { "dist": 1240, "dir": 1, "name": "Kossuth tér", "text": "Kossuth tér" } },
+  "mph": { "speed": 62, "mph": true, "rpmK": 0.55, "gear": 5, "fuel": 0.8, "odo": 5.4, "trip": 5.4, "temp": 78, "time": 480, "abs": true, "tc": true, "amb": 21, "page": 1 },
+  "piros": { "speed": 141, "rpmK": 1.03, "gear": 2, "fuel": 0.08, "odo": 23999.9, "trip": 240.1, "temp": 118, "time": 1170, "sport": true, "abs": false, "tc": false, "amb": 31, "lean": 55, "brk": 1, "leanMax": 57, "rpmMaxK": 1.03, "warn": true, "page": 2 } }

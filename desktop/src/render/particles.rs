@@ -1,0 +1,13 @@
+//! Részecskék egy rajzolással (src/render/particles.ts): füst, por, tűz, szikra, víz. A processzor mozgatja, a formájukat zaj adja.
+use super::{gl::*, scene::Cam}; use crate::{game::obslib::{PKind, POpt}, world::noise::Rng}; use glam::DVec3; use glow::HasContext;
+struct Pt { p: DVec3, v: DVec3, o: POpt, k: f32, size: f64, rot: f64, seed: f64, spin: f64, t: f64, al: f64 }
+pub struct Parts { gl: Gl, p: Prog, g: Geo, l: Vec<Pt>, r: Rng }
+const MAX: usize = 1800;
+impl Parts {
+    pub fn new(gl: &Gl, lib: &Lib) -> Result<Self, String> { let i = |n| At { n, c: 4, ty: glow::FLOAT, norm: false, inst: true, d: &[] }; let g = Geo::new(gl, &[at("position", 3, glow::FLOAT, false, &[-0.5f32, -0.5, 0., 0.5, -0.5, 0., 0.5, 0.5, 0., -0.5, 0.5, 0.]), i("iP"), i("iC"), i("iK")], &[0, 1, 2, 0, 2, 3], 0)?; Ok(Parts { p: lib.get("particle")?, g, l: vec![], r: Rng::new(4711.), gl: gl.clone() }) }
+    pub fn len(&self) -> usize { self.l.len() } pub fn is_empty(&self) -> bool { self.l.is_empty() } pub fn clear(&mut self) { self.l.clear(); }
+    pub fn add(&mut self, k: PKind, p: DVec3, o: POpt) { if self.l.len() >= MAX { return; } let r = &mut self.r; let k = match k { PKind::Smoke | PKind::Dust => 0., PKind::Fire => 1., PKind::Spark => 2., PKind::Water => 3. }; self.l.push(Pt { p, v: o.v.into(), k, size: o.size, rot: r.f() * 6.28, seed: r.f(), spin: r.f() - 0.5, t: 0., al: 0., o }); }
+    pub fn update(&mut self, dt: f64) { let mut i = 0; while i < self.l.len() { let q = &mut self.l[i]; q.t += dt; let t = q.t / q.o.life; if t >= 1. { self.l.swap_remove(i); continue; } let f = (-q.o.drag * dt).exp(); q.v *= f; q.v.y -= q.o.g * dt; q.p += q.v * dt; q.size += q.o.grow * dt; q.rot += q.spin * dt; q.al = q.o.a * (t * 9.).min(1.) * (1. - t) * (1. + t * 0.4); i += 1; } }
+    /// az átlátszó rajzolás végén, mélységírás nélkül
+    pub fn draw(&mut self, cam: &Cam, common: impl Fn(&Prog)) { if self.l.is_empty() { return; } let gl = &self.gl; let f = |k: usize| -> Vec<[f32; 4]> { self.l.iter().map(|q| match k { 0 => [q.p.x as f32, q.p.y as f32, q.p.z as f32, q.size.max(0.) as f32], 1 => [q.o.col[0] as f32, q.o.col[1] as f32, q.o.col[2] as f32, q.al as f32], _ => [q.k, q.rot as f32, q.seed as f32, 1.] }).collect() }; for k in 0..3 { unsafe { gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.g.bufs[k + 1])); gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytes(&f(k)), glow::STREAM_DRAW); } } self.g.inst = self.l.len() as i32; common(&self.p); self.p.m4("viewMatrix", &cam.view); unsafe { gl.disable(glow::CULL_FACE); gl.blend_func(glow::ONE, glow::ONE_MINUS_SRC_ALPHA); } self.g.draw(); unsafe { gl.blend_func_separate(glow::SRC_ALPHA, glow::ONE_MINUS_SRC_ALPHA, glow::ONE, glow::ONE_MINUS_SRC_ALPHA); } }
+}
