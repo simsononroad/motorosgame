@@ -1,0 +1,75 @@
+# A kész játék Windowsra és Linuxra egy csomagban: pecel-moto.zip
+# Letöltés: a GitHubon Actions → a legutóbbi futás → Artifacts
+name: Játék (Windows és Linux)
+
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', 'public/**', 'tools/desktop.sh', 'tools/desktop/**', 'tools/env.sh', '.github/workflows/jatek.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jatek-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tools/desktop/kiad.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: program-windows
+          path: asztali/pecel-moto.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  linux:
+    runs-on: ubuntu-24.04 # glibc 2.39: Ubuntu 24.04, Debian 13, Fedora 40 vagy újabb rendszeren fut
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fejlesztői csomagok
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev xvfb xauth libgl1 libegl1 libgl1-mesa-dri libx11-xcb1 libxcursor1 libxi6 libxrandr2 libxkbcommon-x11-0
+      - run: bash tools/desktop/kiad.sh
+      - name: Próba (végigmegy a menün, képpel; videokártya híján a processzor rajzol)
+        run: MOTO_KIS=1 MOTO_MENTES="$RUNNER_TEMP/mentes" LIBGL_ALWAYS_SOFTWARE=1 timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" asztali/pecel-moto --proba "$RUNNER_TEMP/kep.png" menu
+      - uses: actions/upload-artifact@v7
+        with:
+          name: program-linux
+          path: asztali/pecel-moto
+          if-no-files-found: error
+          retention-days: 1
+
+  csomag:
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tools/desktop/kiad.sh adat
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: program-*
+          merge-multiple: true
+          path: asztali
+      - name: Csomagolás
+        run: |
+          test -s asztali/pecel-moto.exe && test -s asztali/pecel-moto
+          chmod +x asztali/pecel-moto # a feltöltés elhagyja a futtatási jogot, a zip megőrzi
+          mv asztali pecel-moto && zip -qr pecel-moto.zip pecel-moto && ls -lh pecel-moto.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          path: pecel-moto.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 14

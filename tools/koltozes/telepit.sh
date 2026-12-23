@@ -1,12 +1,12 @@
 #!/bin/bash
 # Fejlesztői eszközök telepítése egy új gépre. Minden a projektmappán belülre kerül (.eszkoz, node_modules), rendszergazdai jog nem kell.
-#   bash tools/koltozes/telepit.sh          web, térkép, böngészős tesztek (ez elég a folytatáshoz)
-#   bash tools/koltozes/telepit.sh rust     az asztali változat fordításához: Rust, Windowsra fordító
+#   bash tools/koltozes/telepit.sh          térkép, modellek, statisztikaoldal eszközei
+#   bash tools/koltozes/telepit.sh rust     a játék fordításához: Rust, Windowsra fordító
 #   bash tools/koltozes/telepit.sh blender  csak ha a motorok vagy autók modelljéhez kell nyúlni (kb. 1 GB)
 #   bash tools/koltozes/telepit.sh ellenoriz
 set -e; cd "$(dirname "$0")/../.."; export MOTO="$(pwd)"; E="$MOTO/.eszkoz"; mkdir -p "$E"
 van() { command -v "$1" >/dev/null 2>&1; }
-ellenoriz() { . tools/env.sh; echo; echo "Node:     $(node -v 2>/dev/null || echo HIÁNYZIK)"; echo "Csomagok: $([ -d node_modules/three ] && echo rendben || echo HIÁNYZIK)"; echo "Python:   $PY $("$PY" -c 'import numpy, shapely, PIL; print("rendben")' 2>/dev/null || echo 'numpy/shapely/pillow HIÁNYZIK')"; echo "Böngésző: ${MOTO_CHROME:-HIÁNYZIK}"; echo "Térkép:   $([ -f .cache/world/osm.pkl ] && echo rendben || echo 'HIÁNYZIK (.cache/world)')"; echo "Rust:     ${MOTO_RUST:-nincs (csak az asztali változathoz kell)}"; echo "Windows-fordító: ${MOTO_MINGW:-nincs (csak a Windows-os fordításhoz kell)}"; }
+ellenoriz() { . tools/env.sh; echo; echo "Node:     $(node -v 2>/dev/null || echo HIÁNYZIK)"; echo "Csomagok: $([ -d node_modules/meshoptimizer ] && echo rendben || echo HIÁNYZIK)"; echo "Python:   $PY $("$PY" -c 'import numpy, shapely, PIL; print("rendben")' 2>/dev/null || echo 'numpy/shapely/pillow HIÁNYZIK')"; echo "Böngésző: ${MOTO_CHROME:-HIÁNYZIK}"; echo "Térkép:   $([ -f .cache/world/osm.pkl ] && echo rendben || echo 'HIÁNYZIK (.cache/world)')"; echo "Rust:     ${MOTO_RUST:-HIÁNYZIK (a játék fordításához kell)}"; echo "Windows-fordító: ${MOTO_MINGW:-nincs (csak a Windows-os fordításhoz kell)}"; }
 case "${1:-alap}" in
   alap)
     [ -d "$E/node/bin" ] && export PATH="$E/node/bin:$PATH"

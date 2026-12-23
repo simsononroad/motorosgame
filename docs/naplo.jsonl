@@ -106,9 +106,9 @@
 {"k": "adat", "id": "ut", "c": "Járható út", "s": "2252 km"}
 {"k": "adat", "id": "osveny", "c": "Gyalogút és ösvény", "s": "312 km"}
 {"k": "adat", "id": "sin", "c": "Vasúti sín", "s": "151 km"}
-{"k": "adat", "id": "haz", "c": "Épület", "s": "66 960"}
-{"k": "adat", "id": "fa", "c": "Fa", "s": "48 538"}
-{"k": "adat", "id": "kerites", "c": "Kerítésdarab", "s": "86 894"}
+{"k": "adat", "id": "haz", "c": "Épület", "s": "91 882"}
+{"k": "adat", "id": "fa", "c": "Fa", "s": "64 796"}
+{"k": "adat", "id": "kerites", "c": "Kerítésdarab", "s": "118 345"}
 {"k": "feladat", "id": "vilag", "all": "kész", "c": "Nyílt világ, első változat", "s": "Pécel, az M0-s és a környék a valódi úthálózattal és domborzattal."}
 {"k": "feladat", "id": "motor5", "all": "kész", "c": "Öt motor, első változat", "s": "Varadero 125, Transalp 750, NX 500, R7 és S1000RR, működő műszerfallal."}
 {"k": "feladat", "id": "fizika", "all": "kész", "c": "Vezetés", "s": "Gumitapadás, váltás, bukás, ütközés."}
@@ -139,7 +139,7 @@
 {"t": "2026-12-23 08:46", "k": "döntés", "ki": "én", "m": "Mi legyen ott, ahol a térképről hiányoznak a házak?", "s": "Családi házakat teszek a lakóutcák mentén a hiányzó helyekre, telkenként egyet, saját kerítéssel és kapuval.", "i": "Kistarcsa utcáinak 52 százalékán, Kerepesének 72 százalékán az OpenStreetMapben nincs ház. Üres mezőként rosszabb lenne. Ezek a házak nem a valódiak, csak a környék jellegét adják vissza."}
 {"t": "2026-12-23 08:46", "k": "kép", "id": "lepcso-u", "c": "Lépcsők az úton", "s": "Az ellenőrző által talált legrosszabb helyek. Előtte az M0-son átütött a fű, a péceli utcákon tüskék álltak ki az aszfaltból.", "f": ["lepcso-u-e", "lepcso-u"], "mod": "par", "cimke": ["előtte", "utána"]}
 {"t": "2026-12-23 08:48", "k": "kép", "id": "kistarcsa-uj", "c": "Kistarcsa és Kerepes, pótolt házakkal", "s": "Bal felül Kistarcsa, középen Kerepes, jobb alul Pécel. 7500 ház hiányzott a térképről, ezeket a program rakta ki a lakóutcák mentén.", "f": ["kistarcsa-uj-e", "kistarcsa-uj"], "mod": "par", "cimke": ["előtte", "utána"]}
-{"k": "adat", "id": "potolt", "c": "A térképről hiányzó, pótolt házak", "s": "7500 ház és 3546 melléképület"}
+{"k": "adat", "id": "potolt", "c": "Valódi alaprajz a Microsoft műholdképes adataiból", "s": "24 922 épület, a korábbi kitalált házak helyett"}
 {"t": "2026-12-23 08:48", "k": "hiba", "id": "tulsokhaz", "all": "javítva", "ki": "én", "c": "Először a kertekbe is raktam házat", "s": "A hiányzó házak első pótlása 9486 házat tett le, és ott is, ahol már állt ház, csak beljebb.", "j": "Most csak akkor kerül ház a telekre, ha az egész telek üres. 7500 maradt."}
 {"t": "2026-12-23 08:48", "k": "javítás", "s": "Eltűnt a gyep kockás mintája és a fűfoltok szögletes széle."}
 {"t": "2026-12-23 08:48", "k": "művelet", "s": "Sportpályák (160), parkok (57), HÉV- és vasúti peronok (18), Kistarcsán városháza tere, piac, kórház tere, templomkertek."}
@@ -381,10 +381,10 @@
 {"t": "2026-12-23 21:27", "k": "kép", "id": "akadalymentes", "c": "Verseny akadályok nélkül", "s": "Egy kapcsoló a verseny lapján. Kikapcsolva üres az út, a rajtkapu és az ellenőrzőpontok maradnak.", "f": ["akadalymentes"]}
 {"k": "feladat", "id": "szabad_tuning", "all": "kész", "c": "Tuning szabad motorozásban, végtelen pénzzel", "s": "Mindkét játékban, menet közben is; a verseny pénze és motorjai nem változnak"}
 {"k": "feladat", "id": "akadaly_kapcsolo", "all": "kész", "c": "Kikapcsolható akadályok a versenyeken", "s": "Véletlen, péceli és saját pályán is"}
-{"k": "feladat", "id": "github", "all": "félkész", "c": "Feltöltés a GitHubra", "s": "A mentés és a leírás kész, a belépés hiányzik"}
+{"k": "feladat", "id": "github", "all": "kész", "c": "Feltöltés a GitHubra", "s": "github.com/gbenjii/magyarjatek", "vt": "2026-12-24 00:10"}
 {"t": "2026-12-23 21:27", "k": "teszt", "id": "szabad_tuning", "c": "Tuning szabad motorozásban, mindkét játékban", "s": "233 → 514 LE; a versenypénz végig 500 dollár, műhely után legfeljebb 1,2 m az eltérés a megállás helyétől"}
 {"t": "2026-12-23 21:28", "k": "teszt", "id": "akadalymentes", "c": "Teljes verseny akadályok nélkül, mind a 7 útvonalon és 2 véletlen pályán", "s": "54 motorból 54 célba ért; képernyőn 12,6 ms/kép, akadályokkal 13,4"}
-{"k": "szakasz", "a": "2026-12-23 21:41", "c": "Szalagkorlátok az M0-n", "s": "A felhasználó képe alapján az összes autópálya, autóút és ráhajtó korlátja végigmérve és újraszámolva, mindkét játékban"}
+{"k": "szakasz", "a": "2026-12-23 21:41", "c": "Szalagkorlátok az M0-n", "s": "A felhasználó képe alapján az összes autópálya, autóút és ráhajtó korlátja végigmérve és újraszámolva, mindkét játékban", "b": "2026-12-23 22:26"}
 {"t": "2026-12-23 22:09", "k": "döntés", "s": "Az M0-n rengeteg helyen nincs a helyén a szalagkorlát: javítsd és nézd át az egészet", "ki": "te"}
 {"t": "2026-12-23 22:09", "k": "hiba", "id": "szalagkorlat", "all": "javítva", "ki": "te", "c": "Az M0 szalagkorlátja lebegett, az úton állt vagy hiányzott", "s": "Az M0 és az M4 útszélének csak a 20%-án állt jól a korlát. Három oka volt: egy 23 km-es útlánc végig ugyanazt az átlagos távolságot kapta, pedig 2 és 4 sáv között változik; egy korlát akár 7,9 km hosszú volt, de egyetlen 256 m-es térképrészhez tartozott, ezért máshol nem jelent meg vagy rossz magasságban lebegett; és a térkép szélén túl is folytatódott az űrben.", "j": "A korlát pontról pontra a helyi útszélt követi, minden térképrésznek saját darabja van, a keskeny elválasztósávban egy közös korlát áll, a ráhajtók csúcsát körbezárja, a térkép szélén megáll. Újramérve az útszél 97%-án van korlát, a többi kihajtó vagy csatlakozás.", "vt": "2026-12-23 22:09"}
 {"t": "2026-12-23 22:09", "k": "hiba", "id": "hidkorlat_uton", "all": "javítva", "ki": "én", "c": "11 helyen gyaloghíd korlátja állt keresztbe az úton", "s": "A korlátok végigmérésekor derült ki; a gyaloghidak korlátja az úttest fölött is végigfutott.", "j": "Az úttesten a gyaloghíd korlátja is megszakad. Az új ellenőrzés 0 keresztben álló korlátot talál az egész térképen."}
@@ -396,3 +396,38 @@
 {"t": "2026-12-23 22:15", "k": "teszt", "id": "korlat_kereszt", "c": "Áll-e korlát keresztben az úton", "s": "13 hely → 0 az egész térképen"}
 {"t": "2026-12-23 22:15", "k": "teszt", "id": "m0_verseny", "c": "Teljes verseny a két M0-s pályán az új korlátokkal", "s": "Akadályokkal és nélkülük is 24 motorból 24 célba ért, falnak ütközés nélkül"}
 {"k": "feladat", "id": "m0_korlat", "all": "kész", "c": "Szalagkorlátok az M0-n", "s": "Az egész M0, M4, M31 és minden ráhajtó, mindkét játékban"}
+{"k": "szakasz", "a": "2026-12-23 22:26", "c": "A böngészős változat törlése", "s": "Csak az asztali Rust-játék marad; a térkép, a modellek és a hangok közösek voltak, azok maradnak", "b": "2026-12-23 22:44"}
+{"t": "2026-12-23 22:31", "k": "döntés", "s": "A böngészős változat törölhető, mostantól csak az asztali Rust-játékkal foglalkozunk", "ki": "te"}
+{"k": "feladat", "id": "web_torles", "all": "kész", "c": "A böngészős változat törlése", "s": "92 fájl törölve, a leírások az asztali játékhoz igazítva; a régi változat a git-előzményekben megvan"}
+{"k": "szakasz", "a": "2026-12-23 22:44", "c": "Egy csomag Windowsra és Linuxra", "s": "A működésképtelen segédfájlok törlése, Windowson is futó kiadókészítő, GitHubos fordítás mindkét rendszerre", "b": "2026-12-23 22:50"}
+{"t": "2026-12-23 22:44", "k": "döntés", "s": "Csak az asztali játék legyen, és legyen benne Windowsos és Linuxos változat is", "ki": "te"}
+{"t": "2026-12-23 22:44", "k": "döntés", "ki": "én", "m": "Hogyan készüljön linuxos program egy Windowsos gépen?", "s": "A GitHub fordítja és próbálja ki mindkettőt", "i": "Ezen a gépen nincs Linux-környezet, a GitHubon viszont ki is lehet próbálni, és nem kell hozzá semmit letölteni"}
+{"k": "feladat", "id": "ket_rendszer", "all": "félkész", "c": "Windowsos és Linuxos játék egy csomagban", "s": "A Windowsos kész; a linuxos az első GitHubra töltéskor készül el"}
+{"k": "szakasz", "a": "2026-12-23 22:50", "c": "Valódi házak az egész térképen", "s": "24 922 valódi alaprajz a kitalált házak helyén, részletesebb házak, több kerítés és kerti fa, természetesebb színek", "b": "2026-12-24 00:08"}
+{"t": "2026-12-23 23:51", "k": "döntés", "s": "Igazi házak kerüljenek a térképre Kistarcsán, Pécelen és az egész térképen, a látvány legyen élethűbb", "ki": "te"}
+{"t": "2026-12-23 23:51", "k": "döntés", "ki": "én", "m": "honnan legyenek a hiányzó házak valódi alaprajzai?", "s": "a Microsoft szabadon használható, műholdképből felismert alaprajzaiból", "i": "A Google Térkép feltételei tiltják a tartalma lemásolását és újramodellezését, ez viszont nyílt (ODbL), és a hiányzó utcákat is lefedi"}
+{"t": "2026-12-23 23:51", "k": "döntés", "ki": "én", "m": "mi legyen a korábban kitalált 7500 házzal?", "s": "mind kikerül", "i": "A valódi alaprajzok lefedik a hiányzó utcákat, kitalált épületre nincs többé szükség"}
+{"t": "2026-12-24 00:03", "k": "kép", "id": "hazak_kistarcsa", "c": "Valódi házak Kistarcsán", "s": "Az üres telkek helyére a valódi alaprajzok kerültek: 6799 helyett 8426 épület", "f": ["hazak_kistarcsa-e", "hazak_kistarcsa"], "mod": "par", "cimke": ["előtte", "utána"]}
+{"t": "2026-12-24 00:03", "k": "kép", "id": "hazak_pecel", "c": "Pécel felülről, a Ráday-kastéllyal", "s": "6332 helyett 8059 épület. A kastély homlokzata tagolt, a tetők téglavörösek, a fák és a fű színe természetesebb", "f": ["hazak_pecel-e", "hazak_pecel"], "mod": "par", "cimke": ["előtte", "utána"]}
+{"t": "2026-12-24 00:03", "k": "kép", "id": "haz_reszletek", "c": "Részletesebb házak", "s": "Mélyített ablakok és ajtók, lépcső, ereszcsatorna, napelem, szebb vakolat (Isaszeg)", "f": ["haz_reszletek-e", "haz_reszletek"], "mod": "par", "cimke": ["előtte", "utána"]}
+{"t": "2026-12-24 00:03", "k": "kép", "id": "zold_zsalu", "c": "Zsalugáter a fekete ablakok helyén", "s": "Péceli Kossuth tér: a zsalugáterek eddig fekete foltnak látszottak", "f": ["zold_zsalu-e", "zold_zsalu"], "mod": "par", "cimke": ["előtte", "utána"]}
+{"t": "2026-12-24 00:03", "k": "kép", "id": "hazak_jatek", "c": "Az új házak menet közben", "s": "Pécel a kiadott játékban, patikával és templommal", "f": ["hazak_jatek"]}
+{"t": "2026-12-24 00:04", "k": "hiba", "id": "zsalu_fekete", "all": "javítva", "ki": "én", "c": "Fekete ablakok a zsalugáteres házakon", "s": "Az ablakok domborzata fordítva kapta a fényt, és a zöld zsalugáter képe is majdnem fekete volt.", "j": "Megfordult a domborzat iránya, a zsalugáter világosabb lett.", "kep": ["zold_zsalu"]}
+{"t": "2026-12-24 00:04", "k": "hiba", "id": "vakolat_lyuk", "all": "javítva", "ki": "én", "c": "Ismétlődő lyuksor a házfalakon", "s": "A vakolat képén hat sérülés volt, ezek minden falon szabályos sorban ismétlődtek.", "j": "A sérülések kiretusálva a vakolat képéből.", "kep": ["haz_reszletek"]}
+{"t": "2026-12-24 00:04", "k": "hiba", "id": "teto_rozsaszin", "all": "javítva", "ki": "én", "c": "Rózsaszínes tetők napfényben", "s": "A visszafogottabb színektől a piros cserép rózsaszínbe hajlott.", "j": "Melegebb, téglavörös árnyalat a cserépnek és a lemeztetőnek.", "kep": ["hazak_pecel"]}
+{"t": "2026-12-24 00:04", "k": "hiba", "id": "suto_windows", "all": "javítva", "ki": "én", "c": "A térképkészítő nem futott Windowson", "s": "A párhuzamos részei csak Linuxon indultak el.", "j": "Mindkét rendszeren működik; a változatlan térképet újra elkészítve az utak, a domborzat és az épületek pontosan egyeztek."}
+{"k": "adat", "id": "haz_telepules", "c": "Épületek régen → most", "s": "Pécel 6332 → 8059, Kistarcsa 6799 → 8426, Kerepes 1734 → 2332, Nagytarcsa 2756 → 3355, Isaszeg 4534 → 5555, Maglód 7085 → 7763, Gyömrő 6420 → 8420, Ecser 2007 → 2542, Rákoscsaba 10 137 → 10 911"}
+{"k": "adat", "id": "uzletek", "c": "Épület a valódi üzletével a homlokzaton", "s": "721"}
+{"t": "2026-12-24 00:04", "k": "teszt", "id": "hazak_uton", "c": "Áll-e ház az úttesten?", "s": "Az új alaprajzokból 1 lóg rá, 1,4 m²-rel; az OSM-házak közül 371, ugyanannyi, mint eddig"}
+{"t": "2026-12-24 00:04", "k": "teszt", "id": "hazak_sebesseg", "c": "Sebesség az új házakkal, Full HD-ben, 6 helyről kétszer mérve", "s": "5,6 → 5,5 ms/kép ezen a gépen (GTX 1050 Ti), pedig 12–21%-kal több a részlet. ThinkPaden még nincs mérve", "tag": "rust"}
+{"t": "2026-12-24 00:04", "k": "teszt", "id": "hazak_probak", "c": "Az asztali játék minden próbája az új térképen", "s": "Vezetés, Kistarcsa, belváros, véletlen pálya, menü, garázs, szerkesztő, látvány, kijelző: hibátlan", "tag": "rust"}
+{"k": "feladat", "id": "valodi_hazak", "all": "kész", "c": "Valódi házak az egész térképen", "s": "Kistarcsa, Pécel és a többi település is; a kitalált házak kikerültek"}
+{"k": "feladat", "id": "reszletes_hazak", "all": "kész", "c": "Részletesebb házak", "s": "Mélyített ablakok, lépcsők, ereszcsatorna, erkély, napelem, kirakat, kastély- és városháza-homlokzat"}
+{"k": "feladat", "id": "elethu_szinek", "all": "kész", "c": "Élethűbb színek", "s": "Fű, lombok, tetők és falak természetesebb árnyalatban, erősebb üvegtükröződés"}
+{"k": "feladat", "id": "t14s_uj_terkep", "all": "hátra", "c": "Az új térkép sebességének mérése ThinkPad T14s-en", "s": "Csak azon a gépen mérhető"}
+{"t": "2026-12-24 00:05", "k": "teszt", "id": "hazak_verseny", "c": "Teljes gépi verseny mind a hét útvonalon az új térképen", "s": "42 motorból 42 célba ért. Bukás a belvárosban 19 (a régi térképen 22), a dombokon 24 (régen 25), tehát az új házak nem zavarják a pályákat", "tag": "rust"}
+{"t": "2026-12-24 00:05", "k": "döntés", "ki": "én", "m": "miből derül ki, hogy az új házak nem zavarják a versenyeket?", "s": "ugyanazok a versenyek a régi és az új térképen, egymás mellett", "i": "Így látszik, hogy a bukások az akadályoktól vannak, nem az új házaktól"}
+{"t": "2026-12-24 00:08", "k": "teszt", "id": "hazak_korlat", "c": "Szalagkorlátok az új térképen", "s": "Betűre ugyanaz, mint a régin: 35 897 elem, 0 keresztben álló korlát", "tag": "rust"}
+{"t": "2026-12-24 00:08", "k": "teszt", "id": "kiadott_hazak", "c": "A kiadott program minden próbája az új térképpel", "s": "Vezetés, menü, garázs, szerkesztő, látvány, kijelző, műszerek, tuning, M0-s és véletlen verseny: hibátlan, ablakban is elindul", "tag": "rust"}
+{"t": "2026-12-24 00:08", "k": "döntés", "ki": "te", "s": "A statisztikába is kerüljön bele, mi történt a játékkal"}
+{"t": "2026-12-24 00:10", "k": "döntés", "s": "A változások kerüljenek fel a GitHubra", "ki": "te"}

@@ -1,6 +1,9 @@
 # Asztali (Rust) változat – haladás
 
-Mappa: `desktop/` (lib `motor` + `pecel-moto` program + `arany` teszt). Fordítás: `bash tools/desktop.sh linux|windows|check|test`. Arany teszt: `bash tools/desktop/arany.sh <n>`, mind a hat egyszerre: `… mind` (webes kód Node alatt → `.cache/arany/a<n>.json` → Rust összeveti).
+Mappa: `desktop/` (lib `motor` + `pecel-moto` program). Fordítás: `bash tools/desktop.sh check|gyors|windows|linux`, kiadás: `bash tools/desktop/kiad.sh`; Windowsra és Linuxra együtt a GitHub készíti: `.github/workflows/jatek.yml`.
+
+**A webes változat 2026-12-23-án törölve** (a felhasználó kérése; a git `a600218` mentésében megvan). Emiatt az innen kimentett fájlok mostantól maguk a forrásadatok, közvetlenül kell szerkeszteni őket: `desktop/src/bikes/adat.json` (motorok, alkatrészek), `desktop/src/game/beallitasok.json`, `desktop/src/render/programok.json` (látványprogramok), `desktop/adat/rajz.bin`, `desktop/adat/motor/*`. A webes kódra épülő segédprogramokat (arany tesztek, kimentők, útellenőrző, akadály- és versenypróbák TypeScriptben) szintén töröltük; ha kell valamelyik, egy külön mappába vehető ki a régi mentés: `git worktree add .cache/webes a600218`. A lenti „arany” jelzések azt mutatják, melyik modul egyezett a webessel a törlés előtt.
+
 Szabályok: minden modul a webes párja nevét viseli; f64-ben számol, a típusos tömbök f32/i8/u8 kerekítését megtartja (`as f32`); `jround` = Math.round, `or(v,d)` = `v || d`; irányok, előjelek a `docs/ARCHITECTURE.md` szerint.
 
 | Webes modul | Rust | Állapot |
@@ -13,6 +16,7 @@ Szabályok: minden modul a webes párja nevét viseli; f64-ben számol, a típus
 | rider | `game/rider.rs` | kész (arany6) |
 | crash, actor, camera, input, settings, save, pad | `game/*` | kész, a próbafutamok használják; valódi kontroller nem volt |
 | chunks, chunkWorker | `world/stream.rs` | kész (`examples/betoltes`) |
+| (nincs webes párja) | `world/house.rs` | kész: a házak formája, 2026-12-24-én a `build.rs`-ből kiemelve és részletesebbre írva; a böngészős változattal ezért már nem egyezik |
 | post, sky, textures, materials, world, far, veg, props | `render/*` | kész (`examples/kep`, szemre egyezik) |
 | bikeRender, cars, hud | `render/{bike,car,hud}.rs` | kész |
 | audio + engine.js | `audio/{synth,mod}.rs` | kész, a motorhang a webessel egyezik (eltérés −142,7 dB vagy kisebb) |
@@ -21,7 +25,7 @@ Szabályok: minden modul a webes párja nevét viseli; f64-ben számol, a típus
 | solidMat, akadályháló | `render/obs.rs` | kész, 54 fajta |
 | race | `game/race.rs` + `main.rs` (`start_race`, `race_tick`, `race_panel`) | kész: hét péceli útvonal és véletlen pálya (`go_world` vált világot), eredménylap |
 | ui (főmenü, szabad motorozás, verseny, beállítások, szünet, motorváltás, eredmény) | `menu.rs` (lapok, parancsok) + `render/ui.rs` (gomb, csúszka, kapcsoló, táblázat, görgetés) | kész; egy lap rajza 2–14 ms, csak változáskor |
-| garázs: bolt, festés, műhely, mérőpad; szabad módban ugyanez végtelen pénzzel (`Gar.free`, `Save.tun`) | `garage.rs`, `game/dyno.rs`, `render/livery.rs` | kész; a fényezések a webes festőkód kimentett rajzparancsai (`tools/desktop/festes.ts` → `desktop/adat/motor/festes.bin`) |
+| garázs: bolt, festés, műhely, mérőpad; szabad módban ugyanez végtelen pénzzel (`Gar.free`, `Save.tun`) | `garage.rs`, `game/dyno.rs`, `render/livery.rs` | kész; a fényezések kimentett rajzparancsok (`desktop/adat/motor/festes.bin`) |
 | editor (pályaszerkesztő) | `editor.rs`, segédvonalak: `render/aid.rs` | kész, a saját pálya versenyezhető és szabad motorozásban is lerakható |
 | signs (helységnévtáblák, portálok) | `render/signs.rs` | kész; a tábla iránya a hálóba van sütve, mert az árnyékoló nem forgatja a normálvektort |
 | particles + por, füst, szikra (`Game::fx`) | `render/particles.rs`, `main.rs` `fx` | kész; ellenfélnél az élő fizika a `race.core.racers[i].sim`, az `Actor.sim` csak helyőrző |
@@ -30,11 +34,11 @@ Szabályok: minden modul a webes párja nevét viseli; f64-ben számol, a típus
 | ellenfelek motorhangja | `audio/mod.rs` (`Rival`, `OppV`) | kész, a négy legközelebbi szól |
 
 ## Tudnivalók
-- A `render/programok.json` sorszámai kódba vannak írva (`lib.at(9)` mélység, 11 autó, 12–20 motor, 35–38, 39 akadály, 40 példányosított akadály). Új kimentés (`bt tools/desktop/kinyer.mjs` → `.cache/kinyer`) más sorrendű lehet: csak a változott programot írd át a régi helyére, újat a végére tegyél.
-- Motoradatok: `bt tools/desktop/motoradat.mjs`; hangpróba: `bt tools/desktop/hangproba.mjs`; műszerfalak összemérése: `bt tools/desktop/muszer.mjs` (webes rajzok a `tools/desktop/muszer.json` öt állapotában), a `muszer <mappa> <állapotfájl>` példa (asztali rajzok), majd `$PY tools/desktop/elteres.py <mappa>/<állapot>`.
+- A `render/programok.json` sorszámai kódba vannak írva (`lib.at(9)` mélység, 11 autó, 12–20 motor, 35–38, 39 akadály, 40 példányosított akadály). Új látványprogram csak a végére kerülhet.
+- Műszerfalak képe ablak nélkül: a `muszer <mappa> <állapotfájl>` példa, a `tools/desktop/muszer.json` öt állapotában.
 - Önellenőrzés ablak nélkül: `pecel-moto --proba kép.png` (vezetés), `… --proba kép.png <útvonal> [mp]` (verseny géppel vezetve). Útvonalak: belvaros, dombok, m0kor, m0, isaszeg, maglod, kistarcsa; bármi más (pl. `rnd`): véletlen pálya.
 - Menü végigjárása ablak nélkül: `pecel-moto --proba kép.png menu` (minden lapról kép, kattintás, csúszka, indulás, szünet, térkép, motorváltás). Ablakos menü rejtve: `MOTO_REJTVE=9 MOTO_MENU=1`.
-- További próbák ablak nélkül: `… --proba kép.png garazs`, `… szerkeszto`, `… latvany [tabla|akadaly|por|tukor]`, `… kijelzo [szabad|szabaly|allo|verseny]`; a részek egyszerre is futtathatók, külön `MOTO_MENTES` mappával. A `latvany tabla` a `.cache/tmp/tabla-kep.json` helyeit használja (`bt tools/desktop/tabla-web.mjs` készíti, ez menti ki a tábla és a részecske látványprogramját is a `programok.json` végére: 41 `sign`, 42 `particle`).
+- További próbák ablak nélkül: `… --proba kép.png garazs`, `… szerkeszto`, `… latvany [tabla|akadaly|por|tukor]`, `… kijelzo [szabad|szabaly|allo|verseny]`; a részek egyszerre is futtathatók, külön `MOTO_MENTES` mappával. A `latvany tabla` helyei a térképadatokból számolódnak.
 - Tolatás: álló motornál a 0,45 mp-ig tartott hátsó fék tolat (`Assist.rev`). Ahol a program fékez (rajtrács, célba érés után, menü), ott a `rev` legyen hamis.
 - Műszerfalak a futó játékban: `pecel-moto --proba kép.png muszerek [motor,motor…]` (külső és belső nézet).
 - Gyors fordítás munka közben: `bash tools/desktop.sh gyors --bin pecel-moto` → `.cache/target/gyors/` (12–26 mp); kiadni mindig `kiad.sh`-val kell.

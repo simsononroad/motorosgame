@@ -2,33 +2,24 @@
 
 3D motoros játék Pécel és környéke valódi térképén: 17,4 × 17,9 km, 22 motor, versenyek, kikapcsolható akadályok, garázs, pályaszerkesztő. Szabad motorozásban minden motor végtelen pénzzel tuningolható. A felület magyar.
 
-Két változata van, ugyanazokkal az adatokkal és szabályokkal:
+Asztali játék: Rust és OpenGL, böngésző nélkül, a `desktop/` mappában. (A korábbi böngészős változat a git-előzményekben, az `a600218` mentésben található meg.)
 
-- **Böngészős:** three.js és TypeScript, a `src/` mappában.
-- **Asztali:** Rust és OpenGL, böngésző nélkül, a `desktop/` mappában.
+## Kész játék
 
-## Böngészős változat
+A GitHub minden változás után elkészíti a játékot Windowsra és Linuxra, egy csomagban: Actions → a legutóbbi futás → Artifacts → `pecel-moto.zip`. Kicsomagolás után:
 
-Node.js 20.19 vagy újabb kell hozzá.
+- Windows: `pecel-moto.exe`
+- Linux: `./pecel-moto` (Ubuntu 24.04, Debian 13, Fedora 40 vagy újabb)
 
-```bash
-npm install
-npm run build
-node jatek.mjs
-```
+Az `adat` mappának a program mellett kell maradnia.
 
-A játék a http://127.0.0.1:5210/ címen nyílik meg. A böngészőben legyen bekapcsolva a hardveres gyorsítás. Fejlesztés közben: `npm run dev`.
-
-## Asztali változat
-
-Linuxon Rust 1.93, valamint az ALSA és az udev fejlesztői csomagja kell hozzá (Ubuntun `libasound2-dev` és `libudev-dev`).
+## Fordítás
 
 ```bash
 bash tools/desktop/kiad.sh
-asztali/pecel-moto
 ```
 
-Az első fordítás letölti a Rust-csomagokat. Minden kimenet a projekt mappájában marad. Az `adat` mappának a program mellett kell maradnia.
+Az `asztali/` mappába készíti el a játékot arra a rendszerre, amelyen fut. Windowson Rust (MSVC) és Git Bash kell hozzá. Linuxon Rust 1.93, valamint az ALSA és az udev fejlesztői csomagja (Ubuntun `libasound2-dev` és `libudev-dev`). Az első fordítás letölti a Rust-csomagokat, minden kimenet a projekt mappájában marad.
 
 ## Irányítás
 
@@ -50,8 +41,7 @@ A gombok a beállításokban átállíthatók, és van automata váltó is.
 
 | Mappa | Tartalom |
 |---|---|
-| `src/` | a böngészős játék |
-| `desktop/` | az asztali játék |
+| `desktop/` | a játék |
 | `public/` | térkép, modellek, textúrák, hangok |
 | `tools/` | a térkép, a motorok és a hangok előállítása, próbák |
 | `docs/` | felépítés, haladás, munkanapló |
@@ -61,7 +51,7 @@ Részletek: [felépítés](docs/ARCHITECTURE.md), [asztali változat](docs/ASZTA
 
 ## Források
 
-- Térkép: © OpenStreetMap közreműködők, ODbL. A térképről hiányzó házak egy része pótolt, nem valódi alaprajz.
+- Térkép: © OpenStreetMap közreműködők, ODbL. A térképről hiányzó házak alaprajza: Microsoft Global ML Building Footprints, ODbL. A házak magassága, tetőformája és színe többnyire becsült.
 - Textúrák és égbolt: Poly Haven, CC0.
 - Betűk: Ubuntu Sans, Liberation, DejaVu, a saját szabad licencük szerint.
 - A motorok saját modellek. A márka- és típusnevek a tulajdonosaiké, a játék nem áll kapcsolatban a gyártókkal.

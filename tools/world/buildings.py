@@ -1,11 +1,10 @@
-"""Épületek: típus, szintszám, tető-felbontás téglalapokra (nyereg/konty/sátor), színek."""
+"""Épületek: valódi alaprajzok (OSM + Microsoft, ms.py), típus, szintszám, tető-felbontás téglalapokra (nyereg/konty/sátor), boltok, ismert színek."""
 import math, os, pickle, sys, time
 import numpy as np, shapely
 from shapely.geometry import Polygon, box
 from shapely import affinity, STRtree
 from common import *
 from areas import collect
-from roads import CLS as CLS_
 
 KIND = dict(house=0, shed=1, garage=2, apartment=3, industrial=4, retail=5, church=6, school=7, canopy=8, greenhouse=9, tank=10, public=11, ruin=12, farm=13)
 FLAT, GABLE, HIP, PYR, PENT, POLYR = range(6)
@@ -68,71 +67,70 @@ def decompose(P, maxr=4):
 
 RS = {'flat': FLAT, 'gabled': GABLE, 'hipped': HIP, 'half-hipped': HIP, 'pyramidal': PYR, 'skillion': PENT, 'gambrel': GABLE, 'mansard': HIP, 'round': GABLE, 'dome': PYR, 'onion': PYR, 'side_hipped': HIP}
 
-def infill(B, ar):
-    """Ahol az OSM-ből hiányoznak a házak (Kistarcsa, Kerepes): lakóutcák mentén családi házak, telkenként egy, utca felé néző homlokzattal.
-    Nem valódi alaprajzok: csak a beépítés jellege hiteles (telekszélesség, előkert, melléképület)."""
-    from net import RoadSurf
-    from shapely import STRtree
-    RS = RoadSurf(); R = RS.R; res = STRtree([g for g, t, i in ar if t.get('landuse') == 'residential'])
-    NO = ('park', 'pitch', 'playground', 'sports_centre', 'stadium', 'garden', 'track', 'nature_reserve', 'schoolyard', 'golf_course')
-    ban = [g for g, t, i in collect(lambda t: t.get('leisure') in NO or t.get('amenity') in ('school', 'kindergarten', 'parking', 'marketplace', 'grave_yard', 'hospital', 'fuel', 'college') or t.get('natural') in ('water', 'wood', 'wetland', 'scrub') or t.get('landuse') in ('cemetery', 'forest', 'industrial', 'commercial', 'retail', 'recreation_ground', 'village_green', 'farmland', 'meadow', 'railway', 'grass', 'construction', 'basin', 'allotments', 'orchard', 'vineyard') or t.get('place') == 'square')]
-    pp = os.path.join(CACHE, 'pads.pkl'); ban += [p[0] for p in pickle.load(open(pp, 'rb'))] if os.path.exists(pp) else []; ban = STRtree(ban); old = STRtree([b[0] for b in B]); big_ = STRtree([b[0] for b in B if b[0].area > 38]); road = STRtree(RS.P)
-    ch = [c for c in range(R.nc) if CLS_[R.cc[c]] in ('residential', 'living_street', 'unclassified', 'tertiary', 'secondary')]; ch.sort(key=lambda c: (R.cc[c], -R.length(c))); new = []; grid = {}
-    def clash(P, m):
-        x0, z0, x1, z1 = P.bounds
-        for i in range(int((x0 - 30) // 40), int((x1 + 30) // 40) + 1):
-            for j in range(int((z0 - 30) // 40), int((z1 + 30) // 40) + 1):
-                if any(P.distance(o) < m for o in grid.get((i, j), ())): return True
-        return False
-    def put(P, tag, i):
-        new.append((P, {'building': tag, 'infill': 1}, i)); c = P.centroid; grid.setdefault((int(c.x // 40), int(c.y // 40)), []).append(P)
-    for c in ch:
-        L = R.length(c)
-        if L < 26: continue
-        for sd in (1, -1):
-            s = 9 + 5 * h32(c, sd, 1); lot = 17 + 4 * h32(c, sd, 2); fr = 4.2 + 2.6 * h32(c, sd, 3); n = 0
-            while s < L - 7:
-                n += 1; r = [h32(c, sd, n, k) for k in range(8)]; x, z, _h, ux, uz, k = R.at(c, s); W = 8.2 + 3.2 * r[0]; D = 9.5 + 4.5 * r[1]
-                if r[2] < .3: W, D = D, W * .95                          # néhány ház hosszában áll
-                w = (R.wr if sd > 0 else R.wl)[k]; step = max(lot, W + 5); nx, nz = -uz * sd, ux * sd; off = w + fr + 1.6 + 1.2 * r[3]
-                a = lambda u, v: (x + ux * u + nx * (off + v), z + uz * u + nz * (off + v)); s0 = s; s += step * (.94 + .16 * r[4])
-                if r[5] < .035: continue                                 # üres telek
-                j = (r[6] - .5) * 2; P = Polygon([a(j - W / 2, 0), a(j + W / 2, 0), a(j + W / 2, D), a(j - W / 2, D)])
-                if r[7] < .34: e = W * (.35 + .2 * r[0]); t = 2.2 + 2 * r[1]; g = 1 if r[6] < .5 else -1; P = P.union(Polygon([a(j + g * W / 2, D - t - 2), a(j + g * (W / 2 - e), D - t - 2), a(j + g * (W / 2 - e), D + t), a(j + g * W / 2, D + t)]))
-                if P.geom_type != 'Polygon' or not P.is_valid: continue
-                ct = P.centroid; plot = Polygon([a(j - 9, -fr), a(j + 9, -fr), a(j + 9, 33), a(j - 9, 33)])
-                if len(big_.query(plot, predicate='intersects')): continue      # a telken már áll valódi ház
-                if not len(res.query(ct, predicate='intersects')) or len(old.query(P, predicate='dwithin', distance=3.4)) or len(ban.query(P, predicate='dwithin', distance=1.2)) or len(road.query(P, predicate='dwithin', distance=2.6)) or clash(P, 3.4): continue
-                put(P, 'house', 9 * 10 ** 11 + c * 4000 + n * 8 + (sd > 0) * 4)
-                if r[3] < .5:                                            # melléképület a telek végében
-                    q = 1 if r[6] < .5 else -1; g = 3.2 + 1.2 * r[2]; h = 5 + 1.6 * r[4]; v = D + 5 + 6 * r[0]; o = j - q * (W / 2 - g / 2 + .8); P = Polygon([a(o - g / 2, v), a(o + g / 2, v), a(o + g / 2, v + h), a(o - g / 2, v + h)])
-                    if not (len(old.query(P, predicate='dwithin', distance=2)) or len(ban.query(P, predicate='intersects')) or len(road.query(P, predicate='dwithin', distance=2)) or clash(P, 2)): put(P, 'garage', 9 * 10 ** 11 + c * 4000 + n * 8 + (sd > 0) * 4 + 1)
-    T = dict(Kistarcsa=(-5872, -6164, 1900), Pécel=(224, -202, 2600), Kerepes=(-4122, -8041, 1500), Nagytarcsa=(-4377, -4167, 1400), Isaszeg=(4513, -4563, 1500), Maglód=(1325, 4930, 1500), Gyömrő=(3972, 7446, 1500), Ecser=(-1748, 4981, 1300)); print({k: sum(b[1]['building'] == 'house' and abs(b[0].centroid.x - x) < r and abs(b[0].centroid.y - z) < r for b in new) for k, (x, z, r) in T.items()})
-    print('pótolt ház', sum(b[1]['building'] == 'house' for b in new), 'melléképület', sum(b[1]['building'] == 'garage' for b in new)); return new
+SHOPS = ({'convenience', 'supermarket', 'greengrocer', 'butcher', 'beverages', 'alcohol', 'deli', 'dairy', 'farm', 'marketplace'}, {'bakery', 'pastry', 'confectionery'}, {'pharmacy', 'chemist', 'optician', 'medical_supply', 'herbalist'}, {'florist', 'garden_centre'},
+         {'hairdresser', 'beauty', 'cosmetics', 'massage', 'tattoo'}, {'cafe', 'restaurant', 'fast_food', 'bar', 'pub', 'ice_cream'}, None, {'hardware', 'doityourself', 'trade', 'electrical', 'car_parts', 'paint', 'tools', 'building_materials', 'car_repair', 'tyres', 'bathroom_furnishing', 'flooring'})
+def shop_of(t):
+    """bolt vagy vendéglő fajtája -> a kirakat-atlasz cellája, különben -1"""
+    v = t.get('shop') or (t.get('amenity') if t.get('amenity') in SHOPS[5] | {'pharmacy', 'post_office', 'bank', 'marketplace'} else None)
+    if v in (None, 'no', 'vacant'): return -1
+    return next((i for i, s in enumerate(SHOPS) if s and v in s), 6)
+
+CSS = dict(white=(244, 242, 236), grey=(160, 160, 158), gray=(160, 160, 158), black=(58, 58, 60), red=(156, 66, 52), brown=(128, 88, 62), yellow=(232, 206, 130), orange=(214, 140, 86), beige=(226, 210, 178), green=(150, 172, 130), blue=(140, 164, 192), pink=(226, 178, 172),
+           silver=(190, 192, 194), maroon=(122, 52, 46), darkred=(122, 52, 46), darkgrey=(92, 94, 98), darkgray=(92, 94, 98), lightgrey=(206, 206, 204), lightgray=(206, 206, 204), cream=(240, 230, 204), ivory=(242, 238, 222), tan=(208, 184, 148), sandybrown=(222, 176, 126), lightyellow=(242, 232, 186), peachpuff=(238, 208, 178))
+def colour(s):
+    """OSM színcímke -> (r, g, b), 0 0 0 = nincs megadva"""
+    s = str(s or '').split(';')[0].strip().lower().replace('_', '').replace(' ', '')
+    if s.startswith('#'):
+        s = s[1:]; s = ''.join(c * 2 for c in s) if len(s) == 3 else s
+        try: return tuple(max(1, int(s[k:k + 2], 16)) for k in (0, 2, 4)) if len(s) == 6 else (0, 0, 0)
+        except ValueError: return (0, 0, 0)
+    return CSS.get(s, (0, 0, 0))
+
+def tilos():
+    """ahová felismert alaprajz nem kerülhet: vizek, pályák, terek"""
+    ban = [g for g, t, i in collect(lambda t: t.get('leisure') in ('pitch', 'track', 'playground', 'swimming_pool') or t.get('natural') == 'water' or t.get('waterway') == 'riverbank' or t.get('amenity') in ('parking', 'fountain') or t.get('place') == 'square')]
+    pp = os.path.join(CACHE, 'pads.pkl'); return ban + ([p[0] for p in pickle.load(open(pp, 'rb'))] if os.path.exists(pp) else [])
+
+def alap(g):
+    P = g.simplify(.18)
+    if P.geom_type != 'Polygon' or P.is_empty or len(P.exterior.coords) < 4: P = g
+    return shapely.geometry.polygon.orient(Polygon(P.exterior), 1.0)
+def felbont(P): return decompose(P) if P.area >= 5 else (0, None, 0)
 
 def main():
     t0 = time.time()
     B = collect(lambda t: t.get('building') not in (None, 'no', 'proposed'))
     ar = pickle.load(open(os.path.join(CACHE, 'areas.pkl'), 'rb'))['areas'] if os.path.exists(os.path.join(CACHE, 'areas.pkl')) else collect(lambda t: 'landuse' in t)
     ind = [g for g, t, i in ar if t.get('landuse') in ('industrial', 'commercial', 'retail', 'farmyard', 'military')]; itree = STRtree(ind)
-    if '--nyers' not in sys.argv: rg = pickle.load(open(os.path.join(CACHE, 'net.pkl'), 'rb')).get('rings', []); B = B + [b for b in infill(B, ar) if not any(math.hypot(b[0].centroid.x - x, b[0].centroid.y - z) < r + 6 for x, z, r in rg)]      # körforgalom közepére nem kerül pótolt ház
+    if '--osm' not in sys.argv:                              # a hiányzó házak valódi alaprajzzal; körforgalom közepére nem kerül
+        import ms
+        pn = os.path.join(CACHE, 'net.pkl'); rg = pickle.load(open(pn, 'rb')).get('rings', []) if os.path.exists(pn) else []
+        B = B + [b for b in ms.valodi(B, tilos()) if not any(math.hypot(b[0].centroid.x - x, b[0].centroid.y - z) < r + 6 for x, z, r in rg)]
+    import ms; back = ms.mellek(B); nodes, ntags, _w, _r = load_osm(); shop = {}
+    poi = [(nodes[n], shop_of(q)) for n, q in ntags.items() if n in nodes and shop_of(q) >= 0]; bt = STRtree([b[0] for b in B]); a_, b_ = bt.query_nearest(shapely.points([p[0] for p in poi]), max_distance=5, all_matches=False)
+    for i, j in zip(a_, b_): shop.setdefault(B[j][2], poi[i][1])
+    # közintézmény, amely a térképen csak pontként szerepel (pl. Kistarcsa városháza): az épület kapja meg
+    KOZ = ('townhall', 'library', 'police', 'theatre', 'community_centre', 'fire_station', 'post_office', 'school', 'kindergarten', 'hospital', 'clinic', 'place_of_worship'); poi = [(nodes[n], q) for n, q in ntags.items() if n in nodes and q.get('amenity') in KOZ]
+    a_, b_ = bt.query_nearest(shapely.points([p[0] for p in poi]), max_distance=4, all_matches=False)
+    for i, j in zip(a_, b_):
+        g, q, w = B[j]
+        if q.get('building') == 'yes' and not q.get('amenity') and g.area > 90: B[j] = (g, {'name': poi[i][1].get('name', ''), 'amenity': 'imaház' if poi[i][1]['amenity'] == 'place_of_worship' else poi[i][1]['amenity'], **q}, w)
     print('épületek', len(B), f'{time.time()-t0:.1f}s')
-    out = []; st = {}
-    for g, t, bid in B:
+    out = []; st = {}; Q = [alap(g) for g, t, i in B]
+    with Pool(8, dict) as pool: D = pool.map(felbont, Q, chunksize=400)
+    for (g, t, bid), P, (th, R, cov) in zip(B, Q, D):
         cx, cz = g.centroid.x, g.centroid.y
         if not (X0 + 4 < cx < X1 - 4 and Z0 + 4 < cz < Z1 - 4): continue
-        P = g.simplify(.18)
-        if P.geom_type != 'Polygon' or P.is_empty or len(P.exterior.coords) < 4: P = g
-        P = shapely.geometry.polygon.orient(Polygon(P.exterior), 1.0); a = P.area
+        a = P.area
         if a < 5: continue
         r1, r2, r3, r4 = h32(bid, 1), h32(bid, 2), h32(bid, 3), h32(bid, 4)
         b = t['building']; lv = num(t.get('building:levels')); inz = len(itree.query(P.centroid, predicate='intersects')) > 0
         if b in ('church', 'chapel', 'cathedral', 'temple', 'synagogue') or t.get('amenity') == 'place_of_worship' and b == 'yes': k = 'church'
         elif b in ('apartments', 'dormitory', 'hotel'): k = 'apartment'
         elif b in ('industrial', 'warehouse', 'hangar', 'manufacture', 'factory', 'storage'): k = 'industrial'
-        elif b in ('retail', 'commercial', 'supermarket', 'kiosk', 'office'): k = 'retail'
-        elif b in ('school', 'kindergarten', 'hospital', 'university', 'college'): k = 'school'
-        elif b in ('public', 'civic', 'government', 'fire_station', 'train_station', 'transportation', 'palace', 'castle', 'museum', 'sports_hall', 'sports_centre'): k = 'public'
+        elif b in ('retail', 'commercial', 'supermarket', 'kiosk', 'office') or t.get('shop') == 'supermarket': k = 'retail'
+        elif b in ('school', 'kindergarten', 'hospital', 'university', 'college') or b == 'yes' and t.get('amenity') in ('school', 'kindergarten'): k = 'school'
+        elif b in ('public', 'civic', 'government', 'fire_station', 'train_station', 'transportation', 'palace', 'castle', 'museum', 'sports_hall', 'sports_centre') or b == 'yes' and (t.get('historic') in ('castle', 'manor') or t.get('amenity') in ('townhall', 'hospital', 'doctors', 'clinic', 'community_centre', 'theatre', 'library', 'social_centre', 'social_facility', 'police', 'post_office', 'fire_station', 'imaház') or 'nkormányzat' in t.get('name', '')): k = 'public'
         elif b in ('roof', 'carport', 'canopy'): k = 'canopy'
         elif b in ('greenhouse',): k = 'greenhouse'
         elif b in ('storage_tank', 'silo', 'water_tower', 'tank', 'digester'): k = 'tank'
@@ -146,6 +144,8 @@ def main():
         elif inz: k = 'industrial' if a > 180 else 'garage'
         elif a >= 420: k = 'public' if a < 1400 else 'industrial'
         else: k = 'house'
+        if k == 'house' and bid in back: k = 'shed'
+        sh = shop_of(t); sh = shop.get(bid, -1) if sh < 0 else sh
         if b == 'residential' and a > 420: k = 'apartment'
         if k == 'house' and (lv or 0) >= 4: k = 'apartment'
         L = lv if lv else dict(house=1 if r1 < .62 or a < 70 else 2, shed=1, garage=1, apartment=4 if a > 350 else 3, industrial=1, retail=1, church=1, school=2, canopy=1, greenhouse=1, tank=1, public=2, ruin=1, farm=1)[k]
@@ -153,8 +153,7 @@ def main():
         wh = {'house': 2.75 * L + .35 + (0.45 * r2 if L == 1 else 0), 'shed': 2.1 + .3 * r2, 'garage': 2.4 + .4 * r2, 'apartment': 2.8 * L + .8, 'industrial': (4.6 + 3 * r2 + min(2.5, a / 2500)) if L == 1 else 3.6 * L + .6,
               'retail': 4.4 + 3.3 * (L - 1), 'church': 7.5 + min(4, a / 120), 'school': 3.5 * L + .5, 'canopy': 2.6 if a < 60 else 4.8, 'greenhouse': 2.6, 'tank': 5 + math.sqrt(a) * .5, 'public': 3.5 * L + .6, 'ruin': 2, 'farm': 3.4}[k]
         H = num(t.get('height'))
-        th, R, cov = decompose(P)
-        rt = RS.get(t.get('roof:shape'))
+        rt = RS.get(t.get('roof:shape')); style = 1 if t.get('historic') in ('castle', 'manor') or b in ('castle', 'palace') else 2 if k == 'public' and (t.get('historic') or t.get('amenity') == 'townhall' or 'nkormányzat' in t.get('name', '')) else 0
         lng = shr = 0
         if R: lng, shr = max(R[0][2] - R[0][0], R[0][3] - R[0][1]), min(R[0][2] - R[0][0], R[0][3] - R[0][1])
         if rt is None:
@@ -176,7 +175,7 @@ def main():
         if rh and shr: pitch = math.degrees(math.atan(min(1.6, rh / max(1, shr / 2))))
         if H and H > 2.2:
             wh = max(2.0, H - (math.tan(math.radians(pitch)) * shr / 2 if rt not in (FLAT, POLYR) and shr else 0))
-        out.append((P, KIND[k], L, wh, rt, th, R or [], pitch, bid, t)); st[k] = st.get(k, 0) + 1
+        out.append((P, KIND[k], L, wh, rt, th, R or [], pitch, bid, t, sh + 1, style)); st[k] = st.get(k, 0) + 1
     print(st, 'tetők', np.bincount([o[4] for o in out]), f'{time.time()-t0:.1f}s')
     # chunk szerinti sorrend
     ch = np.array([int((o[0].centroid.y - Z0) // CHUNK) * NCX + int((o[0].centroid.x - X0) // CHUNK) for o in out]); od = np.argsort(ch, kind='stable'); out = [out[i] for i in od]; ch = ch[od]
@@ -191,9 +190,10 @@ def main():
             mx, mz = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2
             rc.append([round((mx * ca - mz * sa - ox) * q), round((mx * sa + mz * ca - oz) * q), round((r[2] - r[0]) / 2 * q), round((r[3] - r[1]) / 2 * q)])
         rs.append(len(rc)); kind[i] = o[1]; lev[i] = o[2]; wh[i] = min(255, round(o[3] * 5)); rt[i] = o[4]; pit[i] = round(o[7]); seed[i] = int(h32(o[8], 9) * 65535); ang[i] = round(o[5] * 10000)
+    wc = np.array([colour(o[9].get('building:colour')) for o in out], np.uint8).ravel(); rc_ = np.array([colour(o[9].get('roof:colour')) for o in out], np.uint8).ravel(); print('boltos ház', sum(o[10] > 0 for o in out), 'ismert falszín', int((wc.reshape(-1, 3).sum(1) > 0).sum()), 'tetőszín', int((rc_.reshape(-1, 3).sum(1) > 0).sum()), 'hátsó épület', len(back))
     cs = np.searchsorted(ch, np.arange(NCX * NCZ + 1)).astype(np.uint32)
     write_bundle('buildings', dict(chunk=cs, ps=np.array(ps, np.uint32), pts=np.concatenate(px).ravel(), rs=np.array(rs, np.uint32), rects=np.clip(np.array(rc), -32767, 32767).astype(np.int16).ravel(),
-                                   kind=kind, lev=lev, wh=wh, rt=rt, pit=pit, seed=seed, ang=ang), {'q': q})
+                                   kind=kind, lev=lev, wh=wh, rt=rt, pit=pit, seed=seed, ang=ang, shop=np.array([o[10] for o in out], np.uint8), style=np.array([o[11] for o in out], np.uint8), wcol=wc, rcol=rc_), {'q': q})
     print('épületek kész', n, f'{time.time()-t0:.1f}s')
 
 def num(s, d=None):

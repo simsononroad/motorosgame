@@ -1,4 +1,4 @@
-//! A motorok adattáblája: a webes specs.ts-ből készített adat.json (tools/desktop/adat.sh)
+//! A motorok adattáblája: az adat.json a forrás, közvetlenül szerkeszthető
 use crate::world::wd::{num, nums}; use serde_json::Value as J; use std::sync::LazyLock;
 #[derive(Clone, Debug, Default)] pub struct Snd { pub f: Vec<f64>, pub cyc: f64, pub pipe: f64, pub bass: f64, pub rasp: f64, pub mech: f64, pub intake: f64, pub whine: f64, pub blow: f64 }
 #[derive(Clone, Debug, Default)] pub struct DashSpec { pub style: String, pub red: f64, pub max: f64, pub vmax: f64 }

@@ -15,19 +15,11 @@ Egy `motorozás` mappa lesz belőle. Bárhová teheted, a programok nem függnek
 
 ## 2. Csak játszani szeretnél
 
-**Webes változat, ez a teljes játék.** Node.js 20.19 vagy újabb kell hozzá. A `motorozás` mappában:
-```bash
-node jatek.mjs
-```
-Megnyitja a böngészőt a http://127.0.0.1:5210/ címen. Leállítás: Ctrl+C. A böngészőben legyen bekapcsolva a hardveres gyorsítás, enélkül a processzor rajzol, és nagyon lassú.
-
-**Asztali változat, ez még nem teljes.** Szabad motorozás, térkép ugrással és verseny van benne a péceli útvonalakon és véletlen pályán; garázs, beállítások és szerkesztő még nincs. Versenyt a szünet lapról (Esc) indíthatsz. Böngésző és telepítés nélkül indul:
+Böngésző és telepítés nélkül indul:
 - Linux: `asztali/pecel-moto`. 2024-es vagy újabb rendszer kell hozzá (glibc 2.39, például Ubuntu 24.04, Debian 13, Fedora 40).
-- Windows: `asztali/pecel-moto.exe`. Linuxon, Wine alatt végigfutott, valódi Windowson még nem próbáltam.
+- Windows: `asztali/pecel-moto.exe`. Windows 11-en ablak nélküli próbákkal végigfutott.
 - Az `adat` mappának a program mellett kell maradnia.
-- Ha a T14s Snapdragon processzoros, a linuxos program nem indul el rajta. Ott a webes változatot használd.
-
-A mostani mentésed (pénz, motorok, beállítások) a böngészőben van, a csomag nem viszi át. A régi gépen: Beállítások → Verseny → Mentés → „Mentés fájlba”. A ThinkPaden ugyanott: „Mentés betöltése fájlból”.
+- Ha a T14s Snapdragon processzoros, a linuxos program nem indul el rajta, ott újra kell fordítani.
 
 ## 3. A munka folytatása Claude-dal
 1. A `motorozás` mappában egyszer futtasd le. Mindent a projektmappába tölt, rendszergazdai jog nem kell:
@@ -42,15 +34,15 @@ A mostani mentésed (pénz, motorok, beállítások) a böngészőben van, a cso
 
 A régi beszélgetés nem költözik át, és nem is kell: a pontos állás a `docs/FOLYTATAS.md` fájlban van, a statisztika ugyanott folytatódik.
 
-Az asztali változat továbbfejlesztéséhez Rust is kell, ezt külön kell kérni (ellenőrzés után írja ki, mi hiányzik):
+A játék fordításához Rust kell, ezt külön kell kérni (ellenőrzés után írja ki, mi hiányzik):
 ```bash
 bash tools/koltozes/telepit.sh rust
 ```
 
-Ha a ThinkPaden Windows van: játszani a fenti módon lehet. A fejlesztőeszközök Linuxra készültek, Windowson WSL alatt érdemes futtatni őket; ezt még nem próbáltam.
+Ha a ThinkPaden Windows van: a játék Git Bashből fordítható (`bash tools/desktop/kiad.sh`, Rust kell hozzá). A térkép és a modellek készítői Linuxra íródtak.
 
 ## 4. Rövid sebességmérés a T14s-en
 A játék magától beáll a géphez, de a T14s valódi sebességét csak azon lehet megmérni. Töltőre dugva:
-1. Indítsd el a webes játékot, és a beállításokban kapcsold be a „Képkockaszám kiírása” lehetőséget. A minőség maradjon „Automatikus”.
+1. Indítsd el a játékot, és a beállításokban kapcsold be a „Képkockaszám kiírása” lehetőséget. A minőség maradjon „Automatikus”.
 2. Menj egy percet Pécel központjában forgalommal. Az első fél percben még keresi a megfelelő fokozatot.
 3. Írd meg Claude-nak a számot és a processzor típusát. Ha 50 alatt marad, onnan folytatjuk a gyorsítást.
