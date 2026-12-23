@@ -952,6 +952,13 @@
      "f": "int"
     },
     {
+     "k": "obst",
+     "n": "Akadályok a pályán",
+     "d": "Kikapcsolva üres az út, csak a rajt és az ellenőrzőpontok maradnak.",
+     "t": "b",
+     "f": ""
+    },
+    {
      "k": "oppCol",
      "n": "Ütközés az ellenfelekkel",
      "d": "",

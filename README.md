@@ -1,6 +1,6 @@
 # Pécel Moto
 
-3D motoros játék Pécel és környéke valódi térképén: 17,4 × 17,9 km, 22 motor, versenyek, akadályok, garázs, pályaszerkesztő. A felület magyar.
+3D motoros játék Pécel és környéke valódi térképén: 17,4 × 17,9 km, 22 motor, versenyek, kikapcsolható akadályok, garázs, pályaszerkesztő. Szabad motorozásban minden motor végtelen pénzzel tuningolható. A felület magyar.
 
 Két változata van, ugyanazokkal az adatokkal és szabályokkal:
 

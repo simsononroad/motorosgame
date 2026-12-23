@@ -1,6 +1,6 @@
 """a kisütött útfelület ellenőrzése csempénként, párhuzamosan: meredek háromszögek, hibás indexek.  surfcheck.py [hány hely]"""
 import sys, gzip, json, glob, numpy as np
-from multiprocessing import Pool
+from multiprocessing import get_context; Pool = get_context("fork").Pool      # a Python 3.14 alapja (forkserver) nem örökli a globális változókat
 sys.path.insert(0, 'tools/world'); from common import *
 def load(p):
     r = gzip.open(p).read(); n = int.from_bytes(r[:4], 'little'); h = json.loads(r[4:4 + n]); b = 4 + n; return {a['n']: np.frombuffer(r, a['t'], a['l'], b + a['o']) for a in h['arrays']}

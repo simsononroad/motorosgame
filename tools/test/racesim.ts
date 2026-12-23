@@ -1,5 +1,5 @@
 // Verseny megjelenítés nélkül a valódi terepen, csak gépi versenyzőkkel.
-// node .cache/racesim.mjs <rnd|útvonal> <sorszám> <motor> <nehézség 0-2> [körök] [v]
+// node .cache/racesim.mjs <rnd|útvonal> <sorszám> <motor> <nehézség 0-2> [körök] [v]   (URES=1: akadályok nélkül)
 import * as THREE from 'three';
 import { effective } from '../../src/bikes/tuning';
 import { Graph } from '../../src/world/graph';
@@ -13,7 +13,7 @@ import { ROUTES, routePath } from '../../src/game/routes';
 import { FakeCM, pecel } from './lib/world';
 const [map = 'rnd', seed = '1', bike = 'varadero125', diff = '1', laps = '1', verb = ''] = process.argv.slice(2), t0 = performance.now(), E = effective(bike); let W: any, P: any, closed = true, bad: any;
 if (map === 'rnd') { W = createRandomWorld({ seed: +seed }); P = W.path.concat([W.path[0]]); } else { W = await pecel(); const G = new Graph(W), R = ROUTES.find((r) => r.id === map)!, q = routePath(G, R)!; P = q.P; bad = q.bad; closed = R.closed; }
-const C = buildCourse(P, { closed, seed: +seed, diff: +diff, eff: E, laps: +laps, bad }), cm = new FakeCM(W); await cm.need(P); const col = new Collider(cm as any), O = new Obstacles(col), cam = new THREE.Vector3(1e6, 0, 0); O.set([...C.obs, ...C.gates]);
+const C = buildCourse(P, { closed, seed: +seed, diff: +diff, eff: E, laps: +laps, bad, none: !!process.env.URES }), cm = new FakeCM(W); await cm.need(P); const col = new Collider(cm as any), O = new Obstacles(col), cam = new THREE.Vector3(1e6, 0, 0); O.set([...C.obs, ...C.gates]);
 const N = 6, H = { solid: () => true }, R = new RaceCore(C, O, +diff, +seed, H), why: Record<string, number> = {}, out: string[] = []; const near = (x: number, z: number) => { let b = '-', d = 60; for (const o of C.obs) { const q = Math.hypot(o.x - x, o.z - z); if (q < d) { d = q; b = o.t + '@' + o.s; } } return b; };
 (H as any).onDead = (r: any, w: string, v: number) => { const k = near(r.sim.x, r.sim.z) + ':' + w; why[k] = (why[k] ?? 0) + 1; if (verb) out.push(`  ${R.t.toFixed(1)}s ${r.name} s=${r.i.toFixed(0)} v=${v.toFixed(1)} off=${r.off.toFixed(1)} ${k}`); }; let resp = 0; const ring: string[][] = [[], [], [], [], [], []], keep: Record<string, string[]> = {}; { const o = (H as any).onDead; (H as any).onDead = (r: any, w: string, v: number) => { o(r, w, v); keep[near(r.sim.x, r.sim.z) + ':' + w + '#' + Math.round(r.i / 25)] = [`${r.name} v=${v.toFixed(1)}`, ...ring[R.racers.indexOf(r)]]; cnt[near(r.sim.x, r.sim.z) + ':' + w + '#' + Math.round(r.i / 25)] = (cnt[near(r.sim.x, r.sim.z) + ':' + w + '#' + Math.round(r.i / 25)] ?? 0) + 1; }; } const cnt: Record<string, number> = {}; (H as any).onRespawn = (r: any) => { resp++; if (r.falls === 0 || verb) out.push(`  vissza ${R.t.toFixed(1)}s ${r.name} s=${r.i.toFixed(0)} ${near(r.sim.x, r.sim.z)} next=${r.next}`); };
 for (let i = 0; i < N; i++) { const s = new BikeSim(E, col, { ...ASSIST, tough: 1 }), r = R.add(bike, 'M' + (i + 1), s, false), g = R.toGrid(r, i); s.place(g.x, g.y, g.z, g.yaw, 0); }

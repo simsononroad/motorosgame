@@ -21,7 +21,7 @@ Szabályok: minden modul a webes párja nevét viseli; f64-ben számol, a típus
 | solidMat, akadályháló | `render/obs.rs` | kész, 54 fajta |
 | race | `game/race.rs` + `main.rs` (`start_race`, `race_tick`, `race_panel`) | kész: hét péceli útvonal és véletlen pálya (`go_world` vált világot), eredménylap |
 | ui (főmenü, szabad motorozás, verseny, beállítások, szünet, motorváltás, eredmény) | `menu.rs` (lapok, parancsok) + `render/ui.rs` (gomb, csúszka, kapcsoló, táblázat, görgetés) | kész; egy lap rajza 2–14 ms, csak változáskor |
-| garázs: bolt, festés, műhely, mérőpad | `garage.rs`, `game/dyno.rs`, `render/livery.rs` | kész; a fényezések a webes festőkód kimentett rajzparancsai (`tools/desktop/festes.ts` → `desktop/adat/motor/festes.bin`) |
+| garázs: bolt, festés, műhely, mérőpad; szabad módban ugyanez végtelen pénzzel (`Gar.free`, `Save.tun`) | `garage.rs`, `game/dyno.rs`, `render/livery.rs` | kész; a fényezések a webes festőkód kimentett rajzparancsai (`tools/desktop/festes.ts` → `desktop/adat/motor/festes.bin`) |
 | editor (pályaszerkesztő) | `editor.rs`, segédvonalak: `render/aid.rs` | kész, a saját pálya versenyezhető és szabad motorozásban is lerakható |
 | signs (helységnévtáblák, portálok) | `render/signs.rs` | kész; a tábla iránya a hálóba van sütve, mert az árnyékoló nem forgatja a normálvektort |
 | particles + por, füst, szikra (`Game::fx`) | `render/particles.rs`, `main.rs` `fx` | kész; ellenfélnél az élő fizika a `race.core.racers[i].sim`, az `Actor.sim` csak helyőrző |

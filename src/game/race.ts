@@ -13,14 +13,14 @@ import { ASSIST } from './physics';
 import { DIFFS, RaceCore, type Racer } from './raceCore';
 import { ROUTES, routePath } from './routes';
 import { P, plateNo, save, type Placed } from './save';
-export interface RaceOpt { map: 'random' | 'pecel'; seed: number; /** útvonal a valódi térképen */ route?: string; biome?: number; km?: number; diff: number; laps: number; /** ellenfelek száma */ n?: number; /** saját pálya akadályai */ custom?: Placed[]; layout?: string; bike: string; build: Build }
+export interface RaceOpt { map: 'random' | 'pecel'; seed: number; /** útvonal a valódi térképen */ route?: string; biome?: number; km?: number; diff: number; laps: number; /** ellenfelek száma */ n?: number; /** saját pálya akadályai */ custom?: Placed[]; layout?: string; /** akadályok nélkül */ none?: boolean; bike: string; build: Build }
 export interface Result { place: number; time: number; prize: number; best: boolean; old: number; falls: number; rows: { n: string; bike: string; t: number; me: boolean; falls: number; prize: number }[] }
 /** osztályonként ennyiszeres a díj: a drágább motorhoz nagyobb a tét */
 export const CLASS_K: Record<Cls, number> = { veterán: 1, '125': 1, A2: 1.5, naked: 2.2, túra: 2.2, cruiser: 2, sport: 2.4, szupersport: 3.2, hiper: 3.6 };
 const SHARE = [1, 0.6, 0.35];
 /** díj dollárban a helyezés szerint; a negyediktől nulla */
 export const prize = (total: number, cls: Cls, diff: number, place: number) => place > 3 ? 0 : Math.round(((350 + 0.045 * total) * CLASS_K[cls] * DIFFS[diff].k * SHARE[place - 1]) / 10) * 10;
-export const raceKey = (o: RaceOpt) => [o.map, o.layout ?? o.route ?? o.seed + '.' + (o.biome ?? 0), o.map === 'pecel' && !o.layout ? o.seed : '', o.diff, o.laps, o.bike].join('|');
+export const raceKey = (o: RaceOpt) => [o.map, o.layout ?? o.route ?? o.seed + '.' + (o.biome ?? 0), o.map === 'pecel' && !o.layout ? o.seed : '', o.diff, o.laps, o.bike].join('|') + (o.none ? '|ures' : '');
 const NAMES = ['Kormos Bence', 'Villám Vera', 'Rév Gergő', 'Szikra Dóri', 'Bajnok Márk', 'Tárnok Lili', 'Kanyar Zoli', 'Fóti Ádám', 'Gödi Petra', 'Maglódi Tomi', 'Isaszegi Réka', 'Csömöri Dani', 'Ferihegyi Norbi', 'Kereki Zsófi', 'Ráday Máté', 'Szilas Hanna'];
 export const fmt = (t: number) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2).replace('.', ',')}`; };
 /** hasonló erejű ellenfelek: az erő/tömeg arány szerint a legközelebbiek közül */
@@ -33,7 +33,7 @@ export class Race {
   async load(prog?: (f: number, t: string) => void) {
     const g = this.g, o = this.o, eff = effective(o.bike, o.build); g.traffic.clear(); prog?.(0.1, 'Pálya építése'); await new Promise((r) => setTimeout(r, 30));
     let path, closed = true, bad: [number, number][] = []; if (o.map === 'random') { const { data } = g.e.useRandom({ seed: o.seed, biome: o.biome, km: o.km }); this.path = data; path = data.path.concat([data.path[0]]); } else { g.e.usePecel(); const R = ROUTES.find((r) => r.id === o.route) ?? ROUTES[0], q = routePath(g.graph, R); if (!q) throw new Error('Nincs útvonal: ' + R.id); path = q.P; closed = R.closed; bad = q.bad; }
-    this.C = buildCourse(path, { closed, seed: o.seed, diff: o.diff, eff, laps: closed ? o.laps : 1, bad, custom: o.custom }); g.bind(); g.mode = 'race'; g.applyAssist(); g.obs.set([...this.C.obs, ...this.C.gates]); this.gates = g.obs.list.filter((r) => r.T.id === 'cp' || r.T.id === 'start');
+    this.C = buildCourse(path, { closed, seed: o.seed, diff: o.diff, eff, laps: closed ? o.laps : 1, bad, custom: o.none ? undefined : o.custom, none: o.none }); g.bind(); g.mode = 'race'; g.applyAssist(); g.obs.set([...this.C.obs, ...this.C.gates]); this.gates = g.obs.list.filter((r) => r.T.id === 'cp' || r.T.id === 'start');
     const cm = g.e.world!.cm; this.core = new RaceCore(this.C, g.obs, o.diff, o.seed, { solid: (x, z) => cm.solidAt(x, z, 4), col: () => S.oppCol, help: () => S.help, onCount: (n) => this.count(n), onCp: (r, i, lap) => this.cp(r, i, lap), onFinish: (r) => this.finish(r), onRespawn: (r) => { const a = this.act.get(r); if (a && !r.me) a.endCrash(); }, onDead: (r, w, v) => { if (!r.me) this.act.get(r)?.startCrash(w, v); } });
     prog?.(0.35, 'Ellenfelek'); const n = o.n ?? 5, ids = pickRivals(o.bike, o.build, n, o.seed), rnd = rng(o.seed * 17 + 1), nm = NAMES.slice().sort(() => rnd() - 0.5), slot = Math.min(n, 3); // a játékos a negyedik rajtkockából indul
     const at = this.core.grid(slot); for (const r of g.rivals) r.dispose(); g.rivals.length = 0; g.e.cam.position.set(at.x, at.y + 3, at.z); await g.spawn(o.bike, o.build, at); g.obs.update(0.001, [], g.e.cam.position);

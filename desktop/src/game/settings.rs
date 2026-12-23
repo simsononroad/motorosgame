@@ -21,7 +21,7 @@ settings! {
     vol: f64 = 0.8, veng: f64 = 1., vwind: f64 = 0.7, vtyre: f64 = 0.8, vtraf: f64 = 0.8, vamb: f64 = 0.6, vui: f64 = 0.7, vopp: f64 = 0.7, mute: bool = false,
     sens: f64 = 1., kspeed: f64 = 1., curve: f64 = 1.3, dead: f64 = 0.08, vib: f64 = 0.7, invert: bool = false, tr0: f64 = 0.06, tr1: f64 = 0.95, clb: f64 = 0.45, rsb: bool = true,
     hud: bool = true, hudGauge: bool = true, hudMap: bool = true, hudInfo: bool = true, hudHints: bool = true, mapZoom: f64 = 1., mapRot: bool = true, hudScale: f64 = 1., names: bool = true,
-    opp: f64 = 5., diff: f64 = 1., laps: f64 = 2., oppCol: bool = true, help: bool = true,
+    opp: f64 = 5., diff: f64 = 1., laps: f64 = 2., obst: bool = true, oppCol: bool = true, help: bool = true,
 }
 #[derive(Clone, Debug)] pub enum Kind { Bool, Range { a: f64, b: f64, s: f64, f: String }, Select(Vec<(Val, String)>) }
 #[derive(Clone, Debug)] pub struct Item { pub k: String, pub n: String, pub d: String, pub t: Kind }

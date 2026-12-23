@@ -33,7 +33,7 @@ export function prepare(w: WorldData): Aux {
   if (w.ext) {
     const e = w.ext.a, D = w.extD;
     if (e.st) for (let i = 0; i < e.st.length; i++) { const m = (e.ss[i] + e.ss[i + 1]) >> 1; push(A.walk, ck(w, D.sx[m], D.sz[m]), i); }
-    for (let i = 0; i < e.ft.length; i++) { const m = (e.fs[i] + e.fs[i + 1]) >> 1; push(A.fence, ck(w, D.fx[m], D.fz[m]), i); }
+    for (let i = 0; i < e.ft.length; i++) { const m = (e.fs[i] + e.fs[i + 1]) >> 1; push(A.fence, ck(w, (D.fx[m - 1] + D.fx[m]) / 2, (D.fz[m - 1] + D.fz[m]) / 2), i); } // a középső szakasz közepe: a határon elvágott darab csúcsa épp a határra esik
     for (let i = 0; i < e.pk.length; i++) push(A.point, ck(w, D.px[i], D.pz[i]), i);
     for (let i = 0; i < e.wa.length; i++) push(A.wire, ck(w, D.px[e.wa[i]], D.pz[e.wa[i]]), i);
   }
@@ -108,7 +108,7 @@ export function buildChunk(w: WorldData, cx: number, cz: number, lod: number): C
     o[0] = -tz * k; o[1] = tx * k;
   };
   /** fut-e másik, azonos szintű járható út a pont fölött (csatlakozó sáv) */
-  const joins = (x: number, z: number, y: number, me: number) => { for (const i of N.query(x - 14, z - 14, x + 14, z + 14)) { const A2 = N.attr[N.sa[i]]; if (A2.tu || (A2.c > 8 && A2.c !== 13 && A2.c !== 14) || N.chain[i] === me) continue; const dx = N.x[i + 1] - N.x[i], dz = N.z[i + 1] - N.z[i], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - N.x[i]) * dx + (z - N.z[i]) * dz) / l2)), ex = x - N.x[i] - dx * t, ez = z - N.z[i] - dz * t, sd = -ex * dz + ez * dx, w = sd > 0 ? N.wr[i] : N.wl[i]; if (Math.hypot(ex, ez) < w + 0.5 && Math.abs(N.h[i] + (N.h[i + 1] - N.h[i]) * t - y) < 1.3) return true; } return false; };
+  const joins = (x: number, z: number, y: number, me: number) => { for (const i of N.query(x - 14, z - 14, x + 14, z + 14)) { const A2 = N.attr[N.sa[i]]; if (A2.tu || (A2.c > 9 && A2.c !== 13 && A2.c !== 14) || N.chain[i] === me) continue; const dx = N.x[i + 1] - N.x[i], dz = N.z[i + 1] - N.z[i], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - N.x[i]) * dx + (z - N.z[i]) * dz) / l2)), ex = x - N.x[i] - dx * t, ez = z - N.z[i] - dz * t, sd = -ex * dz + ez * dx, w = sd > 0 ? N.wr[i] : N.wl[i]; if (Math.hypot(ex, ez) < w + 0.5 && Math.abs(N.h[i] + (N.h[i + 1] - N.h[i]) * t - y) < 1.3) return true; } return false; };
   /** fedi-e a pontot a vágott talaj valamelyik háromszöge */
   const onClip = (x: number, z: number) => { for (let q = clipA; q < gcolN; q += 3) { const A = gi[q] * 3, B2 = gi[q + 1] * 3, C2 = gi[q + 2] * 3, ax = gpos[A], az = gpos[A + 2], bx = gpos[B2], bz = gpos[B2 + 2], cx2 = gpos[C2], cz2 = gpos[C2 + 2], d = (a0: number, a1: number, b0: number, b1: number) => (b0 - a0) * (z - a1) - (b1 - a1) * (x - a0), u = d(ax, az, bx, bz), v = d(bx, bz, cx2, cz2), w3 = d(cx2, cz2, ax, az); if ((u >= -1e-4 && v >= -1e-4 && w3 >= -1e-4) || (u <= 1e-4 && v <= 1e-4 && w3 <= 1e-4)) return true; } return false; };
   /** hézag a burkolatban: sem az útfelület, sem a talaj nem fedi le az út egy részét */
@@ -172,8 +172,8 @@ export function buildChunk(w: WorldData, cx: number, cz: number, lod: number): C
       const g = (t: number, u: number, dy: number) => [lerp(x0, x1, t) + lerp(ma[0], mb[0], t) * u, lerp(y0, y1, t) + dy, lerp(z0, z1, t) + lerp(ma[1], mb[1], t) * u];
       const f = (p: number[], q: number[], r_: number[], s: number[], nx: number, ny: number, nz: number, h: number) => B.quad(p[0], p[1], p[2], q[0], q[1], q[2], r_[0], r_[1], r_[2], s[0], s[1], s[2], nx, ny, nz, s0, 0, s1, 0, s1, h, s0, h);
       for (const sd of [-1, 1]) {
-        // a csatlakozó sávoknál (ráhajtó, elágazás) megszakad a szegély és a korlát, különben keresztben állna az úton
-        const W0 = sd < 0 ? wl0 : wr0, W1 = sd < 0 ? wl1 : wr1, rx = ma[0] * sd, rz = ma[1] * sd, nq = foot ? 1 : Math.max(1, Math.ceil(L / 2)), open = (t: number) => { const p = g(t, sd * (lerp(W0, W1, t) + ov * 0.5), 0); return joins(p[0] + ox, p[2] + oz, p[1], ch); }, runs: [number, number][] = []; if (foot) runs.push([0, 1]); else for (let k = 0; k < nq; k++) { if (open((k + 0.5) / nq)) continue; const R = runs[runs.length - 1]; if (R && Math.abs(R[1] - k / nq) < 1e-6) R[1] = (k + 1) / nq; else runs.push([k / nq, (k + 1) / nq]); }
+        // a csatlakozó sávoknál (ráhajtó, elágazás), gyaloghídnál az úttesten megszakad a szegély és a korlát, különben keresztben állna az úton
+        const W0 = sd < 0 ? wl0 : wr0, W1 = sd < 0 ? wl1 : wr1, rx = ma[0] * sd, rz = ma[1] * sd, nq = Math.max(1, Math.ceil(foot ? L : L / 2)), open = (t: number) => { const p = g(t, sd * (lerp(W0, W1, t) + ov * 0.5), 0); return joins(p[0] + ox, p[2] + oz, p[1], ch); }, runs: [number, number][] = []; for (let k = 0; k < nq; k++) { if (open((k + 0.5) / nq)) continue; const R = runs[runs.length - 1]; if (R && Math.abs(R[1] - k / nq) < 1e-6) R[1] = (k + 1) / nq; else runs.push([k / nq, (k + 1) / nq]); }
         for (const [ta, tb] of runs) {
           const w0 = lerp(W0, W1, ta), w1_ = lerp(W0, W1, tb), u0 = sd * (w0 + ov), u1 = sd * (w1_ + ov);
           f(g(ta, u0, -D), g(tb, u1, -D), g(tb, u1, kb), g(ta, u0, kb), rx, 0, rz, D + kb); f(g(ta, sd * w0, kb), g(tb, sd * w1_, kb), g(tb, u1, kb), g(ta, u0, kb), 0, 1, 0, ov); f(g(ta, sd * w0, 0), g(tb, sd * w1_, 0), g(tb, sd * w1_, kb), g(ta, sd * w0, kb), -rx, 0, -rz, kb);

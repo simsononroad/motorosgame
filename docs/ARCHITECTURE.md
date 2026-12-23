@@ -34,7 +34,7 @@ Belső nézetből is olvasható. A GLB-ben `dash_screen` nevű, 0..1 UV-jű fel�
 Stílus motoronként a specből (`dash`): pl. Transalp és S1000RR színes TFT, Varadero 125 mutatós (analóg) műszer, mások LCD.
 
 ## Játékmódok
-1. Szabad motorozás: nyílt Pécel + M0, MINDEN motor elérhető.
+1. Szabad motorozás: nyílt Pécel + M0, MINDEN motor elérhető, végtelen pénzzel tuningolható (választólap vagy szünet → Tuning). Az itteni tuning a mentés `tun` mezőjében van motortípusonként, a verseny pénzét és motorjait nem érinti; `ui.build(id)` / `build_of(id)`: `tun` → saját versenymotor → gyári.
 2. Verseny: (a) véletlen pálya szakadékokkal, (b) Pécel + M0. Pénz: 1. > 2. > 3. > 0. Bolt, festés, műhely, mérőpad.
 3. Szerkesztő: akadályok mindhárom térképen, menthető.
 
@@ -65,7 +65,7 @@ Az érvényes állás és a következő lépés: `docs/FOLYTATAS.md`. Az alábbi
 - Verseny: `game.rivals`, `game.onRespawn` (utolsó ellenőrzőpont), `game.onDead`, `game.onAct`, `game.steps`; ellenfelek: `Driver` + `mods`. Világváltás után `game.bind()`.
 - Még nem volt tesztelve: ugrató, hurok, mozgó test, lyuk, éjszakai lámpák, vizes út, gamepad, kipufogók látványa, 1080p sebesség.
 
-**Ellenőrzés:** `npx tsc --noEmit`; `node tools/test/ride.mjs '<query>' '<async js>'`; `node tools/test/tour.mjs <motor>`; `tools/test/roadcheck.ts`.
+**Ellenőrzés:** `npx tsc --noEmit`; `node tools/test/ride.mjs '<query>' '<async js>'`; `node tools/test/tour.mjs <motor>`; `tools/test/roadcheck.ts`; szalagkorlátok: `desktop/examples/korlat.rs` + `tools/world/korlat.py`, `korlat_kereszt.py`.
 
 ## Kódtérkép és szabályok (referencia új beszélgetéshez)
 

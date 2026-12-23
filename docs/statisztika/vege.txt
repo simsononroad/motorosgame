@@ -1,1 +1,1 @@
-Az asztali (Rust) játék december 23-án késő este mindent tud, amit a böngészős. Hátravan a Windowsos változat frissítése és egy próba igazi kontrollerrel.
+Szabad motorozásban minden motor végtelen pénzzel tuningolható, a versenyeken pedig kikapcsolhatók az akadályok, mindkét játékban. Hátravan a feltöltés a GitHubra, a Windowsos változat frissítése és egy próba igazi kontrollerrel.

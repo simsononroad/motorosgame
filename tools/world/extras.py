@@ -1,6 +1,6 @@
 """Útexport + utcai részletek: lekerekítések, járdák, kerítések, oszlopok, táblák, fák, vizek."""
 import collections, json, math, os, pickle, re, sys, time
-from multiprocessing import Pool
+from multiprocessing import get_context; Pool = get_context("fork").Pool      # a Python 3.14 alapja (forkserver) nem örökli a globális változókat
 import numpy as np, shapely
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, MultiLineString, box
@@ -195,54 +195,98 @@ def main():
             if t.get('wall') == 'noise_barrier': ty = FT['noise']
             for l in flat(rs.clip(LineString(p).simplify(.1), .35, True)):
                 if l.geom_type == 'LineString' and l.length > 1: fences.append((np.asarray(l.coords), ty, wid))
-    # szalagkorlát: autópálya, autóút, ráhajtók + zajvédő fal házak mellett
+    # szalagkorlát: autópálya, autóút, ráhajtók + zajvédő fal házak mellett. A korlát pontról pontra a HELYI útszélt követi (egy lánc 2-4 sávos részekből áll, a láncra vett középérték az úttestre tenné)
     drv = sg[np.isin(A['c'][SA[sg]], [0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 14]) & (A['tu'][SA[sg]] == 0)]; dtree = STRtree(shapely.linestrings(np.stack([np.c_[R.X[drv], R.Z[drv]], np.c_[R.X[drv + 1], R.Z[drv + 1]]], 1)))
-    def uncross(l, c):      # ahol másik, azonos szintű út fut (ráhajtó, kihajtó), ott megszakad a korlát
-        n = max(2, int(l.length / 1.5)); d_ = np.linspace(0, l.length, n + 1); pt = shapely.line_interpolate_point(l, d_); xy = shapely.get_coordinates(pt); hit = np.zeros(n + 1, bool); own = np.full(n + 1, np.nan); qd = np.full(n + 1, 1e9)
-        a_, b_ = dtree.query(pt, predicate='dwithin', distance=13.0); k = drv[b_]; ex = R.X[k + 1] - R.X[k]; ez = R.Z[k + 1] - R.Z[k]; ll = ex * ex + ez * ez + 1e-9; t = np.clip(((xy[a_, 0] - R.X[k]) * ex + (xy[a_, 1] - R.Z[k]) * ez) / ll, 0, 1); qx = xy[a_, 0] - R.X[k] - ex * t; qz = xy[a_, 1] - R.Z[k] - ez * t; dd = np.hypot(qx, qz); hh = R.H[k] + (R.H[k + 1] - R.H[k]) * t; side = -qx * ez + qz * ex; w = np.where(side > 0, R.wr[k], R.wl[k]); me = R.chain_of[k] == c
-        for i, D, H in zip(a_[me], dd[me], hh[me]):
-            if D < qd[i]: qd[i] = D; own[i] = H
-        o = ~me & (dd < w + .5) & (np.abs(hh - own[a_]) < 1.4); hit[a_[o]] = True
-        if not hit.any(): return [l]
-        out = []; i = 0
-        while i <= n:
-            if hit[i]: i += 1; continue
-            j = i
-            while j < n and not hit[j + 1]: j += 1
-            if j > i: out.append(substring(l, d_[i], d_[j]))
-            i = j + 1
-        return out
+    def edge(c, sd, off, step=1.5):
+        """az út széle off ráhagyással: pontok, ívhossz, magasság, szakasz (sűrítve, a csúcsokkal együtt)"""
+        b, n = CH[c]; k = np.arange(b, b + n - 1); m = np.maximum(1, np.ceil(R.L[k] / step)).astype(int); q = np.repeat(k, m); t = (np.arange(m.sum()) - np.repeat(np.cumsum(m) - m, m)) / np.repeat(m, m); q = np.append(q, k[-1]); t = np.append(t, 1.0); W = R.wr if sd > 0 else R.wl
+        return R.cross(q, t, sd * (W[q] * (1 - t) + W[q + 1] * t + off)), S[q] + R.L[q] * t, R.hat(q, t), q
+    def busy(xy, s_, h, c, buf):
+        """fut-e ott másik, azonos szintű út (ráhajtó, kihajtó, másik pálya, vagy önmaga egy hurokban); további eredmény: a legközelebbi idegen út szélének távolsága és lánca"""
+        n = len(xy); hit = np.zeros(n, bool); gap = np.full(n, 99.0); a_, b_ = dtree.query(shapely.points(xy), predicate='dwithin', distance=14.0); k = drv[b_]; ex = R.X[k + 1] - R.X[k]; ez = R.Z[k + 1] - R.Z[k]; ll = ex * ex + ez * ez + 1e-9; t = np.clip(((xy[a_, 0] - R.X[k]) * ex + (xy[a_, 1] - R.Z[k]) * ez) / ll, 0, 1)
+        qx = xy[a_, 0] - R.X[k] - ex * t; qz = xy[a_, 1] - R.Z[k] - ez * t; w = np.where(-qx * ez + qz * ex > 0, R.wr[k] * (1 - t) + R.wr[k + 1] * t, R.wl[k] * (1 - t) + R.wl[k + 1] * t); g = np.hypot(qx, qz) - w; o = ((R.chain_of[k] != c) | (np.abs(S[k] + R.L[k] * t - s_[a_]) > 60)) & (np.abs(R.hat(k, t) - h[a_]) < 1.4)
+        z = np.lexsort((-g[o], a_[o])); who = np.full(n, -1); gap[a_[o][z]] = g[o][z]; who[a_[o][z]] = R.chain_of[k[o][z]]; return gap < buf, gap, who      # a legkisebb kerül utoljára a helyére
+    inmap = lambda P: (P[:, 0] > X0) & (P[:, 0] < X1) & (P[:, 1] > Z0) & (P[:, 1] < Z1)
+    def runs(ok):
+        d = np.diff(np.concatenate([[0], ok.astype(np.int8), [0]])); return zip(np.nonzero(d == 1)[0], np.nonzero(d == -1)[0])
+    up_ = lambda q: (A['br'][SA[q]] > 0) & (A['ly'][SA[q]] > 0) | (A['tu'][SA[q]] > 0)      # hídon a pályalemez saját korlátja áll, alagútban nincs
+    def rail(P, ok, ty, c, least, tol):
+        for a, b in runs(ok):
+            if b - a < 2: continue
+            p = P[a:b]; l = LineString(p[np.concatenate([[True], np.hypot(*np.diff(p, axis=0).T) > .02])]) if np.hypot(*np.diff(p, axis=0).T).max() > .02 else None
+            if l is not None and l.length > least: fences.append((np.asarray(l.simplify(tol).coords), ty, c))
+    GAP = .55
     for c in range(R.nc):
         cl = R.cc[c]
         if cl not in (0, 1, 13): continue
         b, n = CH[c]; L_ = R.length(c)
         if L_ < 30: continue
-        line = LineString(R.pts(c))
         for sd in (1, -1):
-            w_ = R.wr[b:b + n] if sd > 0 else R.wl[b:b + n]; o = line.offset_curve(sd * (float(np.median(w_)) + .55))
-            q = [rs.P[i] for i in rs.near(o, 3, skip=c)]; o = rs.clip(o, .45, skip=c)
-            for l in flat(o):
-                if l.geom_type != 'LineString' or l.length <= 12: continue
-                for l2 in uncross(l, c):
-                    if l2.length > 12: fences.append((np.asarray(l2.simplify(.06).coords), FT['guard'], c))
+            P, s_, h_, q_ = edge(c, sd, GAP); E_, _, _, _ = edge(c, sd, 0.); hit, gap, _ = busy(P, s_, h_, c, .4); _, g0, nb = busy(E_, s_, h_, c, 0); base = inmap(P) & ~up_(q_)
+            # keskeny elválasztósáv vagy ék: két pálya közé egyetlen korlát fér, középre; a fontosabb (azonos rangnál a kisebb sorszámú) pálya teszi le
+            slim = base & (g0 > .3) & (g0 < 1.6)
+            for u, v, w in ((slim, 7, False), (~slim & base, 9, True)):      # néhány méteres ide-oda váltás kisimítva
+                for a, b_ in list(runs(u)):
+                    if s_[min(b_, len(s_) - 1)] - s_[a] < v and (not w or (a > 0 and b_ < len(slim) and slim[a - 1] and slim[b_] and g0[a:b_].max() < 2.4)): slim[a:b_] = w
+            ok = base & ~hit & ~slim; cand = np.nonzero(ok)[0]
+            i_, j_ = rs.T.query(shapely.points(P[cand]), predicate='dwithin', distance=.4); f = (rs.ch[rs.car[j_]] != c) & (gap[cand[i_]] > .4); ok[cand[i_[f]]] = False      # sarokív, parkoló, egyéb burkolat
+            rail(P, ok, FT['guard'], c, 8, .04)
+            if slim.any():
+                O, _, _, _ = edge(c, sd, 1.); M = E_ + (O - E_) * (np.clip(g0, 0, 2.4) / 2)[:, None]; pr = np.where(np.isin(R.cc[nb], (0, 1)), 0, 1); me = 0 if cl in (0, 1) else 1; slim &= (nb >= 0) & ((pr > me) | (pr == me) & (nb > c)); J = np.nonzero(slim)[0]; i_, j_ = rs.T.query(shapely.points(M[J]), predicate='dwithin', distance=.12); slim[J[i_[np.isin(rs.kind[rs.car[j_]], (2, 3))]]] = False
+                for a, b_ in list(runs(slim)): slim[max(0, a - 1):a] |= base[max(0, a - 1):a] & (g0[max(0, a - 1):a] > 1.); slim[b_:b_ + 1] |= base[b_:b_ + 1] & (g0[b_:b_ + 1] > 1.)
+                rail(M, slim, FT['guard'], c, 5, .04)
             if cl == 1 and sd == 1:
-                d = 0; run = None
+                Q, _, _, qn = edge(c, sd, 3.2); d = 0; run = None; zone = np.zeros(len(Q), bool)
                 while d < L_:
                     x, z, h, ux, uz, _k = R.at(c, d); bx, bz = x - uz * 55, z + ux * 55; m = len(btree.query(Point(bx, bz).buffer(45))) >= 5
                     if m and run is None: run = d
                     if (not m or d + 40 >= L_) and run is not None:
-                        if d - run > 80:
-                            o2 = substring(line, run, d).offset_curve(float(np.median(w_)) + 3.2); 
-                            o2 = rs.clip(o2, 1.6)
-                            for l in flat(o2):
-                                if l.geom_type == 'LineString' and l.length > 30: fences.append((np.asarray(l.simplify(.08).coords), FT['noise'], c))
+                        if d - run > 80: zone |= (s_ >= run) & (s_ <= d)
                         run = None
                     d += 40
+                zone &= inmap(Q) & ~up_(qn); cand = np.nonzero(zone)[0]
+                if len(cand): i_, _j = rs.T.query(shapely.points(Q[cand]), predicate='dwithin', distance=1.6); zone[cand[i_]] = False; rail(Q, zone, FT['noise'], c, 30, .08)
             d = 25.0
             while d < L_:                      # vezetőoszlop
                 x, z, h, ux, uz, _k = R.at(c, d); p = roadside(c, d, sd, .9, 1.5) if A['ly'][SA[_k]] == 0 else None; d += 50
                 if p: add('delineator', p[0], p[1], yaw(-ux, -uz))
-    print('kerítés+korlát', len(fences), f'{time.time()-t0:.1f}s')
+    # becsatlakozások: a két út közti lekerekítő ív szélét egyik út korlátja sem követi -> a burkolat tényleges körvonala mentén pótolva, ahol még nincs korlát
+    big = {0, 1, 13}; F = []; K3 = np.nonzero(rs.kind == 3)[0]; near_big = STRtree(R.lines[np.isin(R.cc[R.chain_of[sg]], list(big))]); a_, _b = near_big.query(rs.P[K3], predicate='dwithin', distance=12.); n1 = len(fences)
+    for i in K3[np.unique(a_)]:
+        q = rs.near(rs.P[i], .06); cl_ = {int(R.cc[rs.ch[j]]) for j in q if rs.kind[j] == 0}
+        if cl_ and cl_ <= big: F.append(i)
+    GT = STRtree([LineString(f[0]) for f in fences if f[1] == FT['guard']]); GL = GT.geometries
+    ends = [Point(R.X[k], R.Z[k]) for c in range(R.nc) if R.cc[c] in big and R.length(c) >= 30 for k in (CH[c][0], CH[c][0] + CH[c][1] - 1)]
+    grp = [g for g in flat(shapely.union_all([rs.P[i].buffer(18) for i in F] + [p.buffer(18) for p in ends])) if X0 < g.centroid.x < X1 and Z0 < g.centroid.y < Z1]
+    for g in grp:      # a csomópont körüli burkolat együttes körvonala; csak a nagy utaké, más (városi) úthoz közel nem
+        J = rs.near(g, 8.); k0 = rs.kind[J] == 0; bg = np.array([k and int(R.cc[max(0, rs.ch[j])]) in big for j, k in zip(J, k0)], bool); oth = J[k0 & ~bg]; fl = J[(rs.kind[J] == 3) & np.isin(J, F)]
+        O = shapely.union_all(rs.P[J]).buffer(GAP).boundary.intersection(shapely.union_all(rs.P[np.concatenate([J[bg], fl])]).buffer(GAP + .06)).intersection(g)
+        if len(oth): O = O.difference(shapely.union_all(rs.P[oth]).buffer(3.))
+        q = GT.query(g, predicate='intersects')
+        if len(q): O = O.difference(shapely.union_all(GL[q]).buffer(.45, cap_style='flat'))
+        if len(uq := ut.query(g, predicate='dwithin', distance=1.)): O = O.difference(shapely.union_all(UP[uq]).buffer(.3))
+        for l in flat(shapely.line_merge(O) if O.geom_type == 'MultiLineString' else O):
+            if l.geom_type == 'LineString' and l.length > 1.5 and X0 < l.coords[0][0] < X1 and Z0 < l.coords[0][1] < Z1: fences.append((np.asarray(l.simplify(.04).coords), FT['guard'], 1))
+    print('szalagkorlát a becsatlakozó íveknél', len(grp), 'csomópont', len(fences) - n1, 'darab')
+    # a térképrészek határán minden kerítést el kell vágni: egy darabot csak a saját térképrésze rajzol ki, a saját talajával (a hosszú korlát különben messze lebegne vagy meg sem jelenne)
+    def split(p):
+        seg = p[1:] - p[:-1]; T = [np.zeros(1)]; out = []
+        for i in range(len(seg)):
+            t = [0.]
+            for a, o in ((0, X0), (1, Z0)):
+                u, v = (p[i, a] - o) / CHUNK, (p[i + 1, a] - o) / CHUNK
+                if abs(v - u) > 1e-9: t += [(g - u) / (v - u) for g in range(math.floor(min(u, v)) + 1, math.ceil(max(u, v)))]
+            out.append(sorted(q for q in t if 0 <= q < 1))
+        L = []; cur = [p[0]]; key = None
+        for i, t in enumerate(out):
+            for j, a in enumerate(t):
+                e = t[j + 1] if j + 1 < len(t) else 1.; m = p[i] + seg[i] * (a + e) / 2; k = (math.floor((m[0] - X0) / CHUNK), math.floor((m[1] - Z0) / CHUNK))
+                if key is not None and k != key and len(cur) > 1: L.append(np.array(cur)); cur = [cur[-1]]
+                key = k; cur.append(p[i] + seg[i] * e)
+        if len(cur) > 1: L.append(np.array(cur))
+        return [q for q in L if np.hypot(*np.diff(q, axis=0).T).sum() > .12] or [p]
+    n0 = len(fences); fences = [(q, ty, i) for p, ty, i in fences for q in split(np.asarray(p, float))]
+    print('kerítés+korlát', n0, '→ térképrészenként', len(fences), f'{time.time()-t0:.1f}s')
     # ---------- villanyoszlopok vezetékkel, kandeláberek, magas oszlopok
     wires = []
     CEN = Point(-60, 60)

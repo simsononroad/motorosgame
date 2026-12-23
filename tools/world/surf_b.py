@@ -1,6 +1,6 @@
 """Egységes útfelület, 2. rész: réstelen háló chunkonként (út, sarokív, sziget, járda, szegély, tér, kocsibeálló, padka) + a terep kivágási körvonala -> public/world/surface.bin"""
 import collections, math, os, pickle, sys, time
-from multiprocessing import Pool
+from multiprocessing import get_context; Pool = get_context("fork").Pool      # a Python 3.14 alapja (forkserver) nem örökli a globális változókat
 import numpy as np, shapely
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box, MultiLineString

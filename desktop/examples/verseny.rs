@@ -8,7 +8,7 @@ fn main() {
     let (map, seed, bike, diff) = (g(0, "rnd"), g(1, "1").parse::<f64>().unwrap(), g(2, "transalp"), g(3, "1").parse::<usize>().unwrap()); let e = effective(&bike, &Build::default());
     let (w, p, bad, closed) = if map == "rnd" { let w = random::create(seed, None, 4.2); let mut p = w.path.clone(); p.push(p[0]); (w, p, vec![], true) }
         else { let w = wd::load_pecel().unwrap(); let g = Graph::new(&w); let r = ROUTES.iter().find(|r| r.id == map).unwrap(); let (p, b) = route_path(&w, &g, r).unwrap(); (w, p, b, r.closed) };
-    let c = build_course(&p, &CourseOpt { closed, seed, diff, eff: &e, laps: 1, bad: &bad, custom: None, none: false });
+    let c = build_course(&p, &CourseOpt { closed, seed, diff, eff: &e, laps: 1, bad: &bad, custom: None, none: std::env::var("URES").is_ok() });
     let w = Arc::new(w); let mut col = Collider::world(w.clone()); let m = &w.meta; let mut s = HashSet::new();
     for i in 0..c.t.n { let x = ((c.t.x[i] as f64 - m.x0) / m.chunk).floor() as i32; let z = ((c.t.z[i] as f64 - m.z0) / m.chunk).floor() as i32; for j in -1..=1 { for k in -1..=1 { let (x, z) = (x + k, z + j); if x >= 0 && z >= 0 && x < m.ncx && z < m.ncz { s.insert((x, z)); } } } }
     let t0 = Instant::now(); let aux = build::prepare(&w); let view = |c: Option<build::ColMesh>| c.map(|c| Arc::new(View::of(c)));
