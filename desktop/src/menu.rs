@@ -130,7 +130,7 @@ impl Game {
     /// a főmenü álló rétege: sötétítés balról és az alsó sor (12. réteg)
     fn backdrop(&mut self, e: f64) -> Result<(), String> {
         let (w, h) = (self.w as f64, self.h as f64); let s = &self.save; let t = format!("{}. {} saját motor, {} verseny, {} győzelem.", usd(s.money), s.bikes.len(), s.races, s.wins); let key = format!("{w} {h} {e} {t}"); if self.menu.back == key { return Ok(()); } let mut p: Page<Cmd> = Page::new(w, h, e, None);
-        p.c.fink(Ink::Lin([0., 0., w * 0.56, 0.], vec![(0., col("rgba(10,14,19,0.72)")), (0.6, col("rgba(10,14,19,0.34)")), (1., col("rgba(10,14,19,0)"))])); p.c.fr(0., 0., w * 0.56, h); let y = h * 0.978 - 1.2 * e; for (d, c) in [(e / 16., "#000000"), (0., "#dfe5ea")] { p.txt(&t, w * 0.05 + d, y + d, 0.86, 400., 100., c, Al::L, 1.4); p.txt("Térkép: © OpenStreetMap contributors. Textúrák: Poly Haven, CC0.", w * 0.97 + d, y + d, 0.86, 400., 100., c, Al::R, 1.4); } self.hud.set(12, Some(&p.c.m))?; self.menu.back = key; Ok(())
+        p.c.fink(Ink::Lin([0., 0., w * 0.56, 0.], vec![(0., col("rgba(10,14,19,0.72)")), (0.6, col("rgba(10,14,19,0.34)")), (1., col("rgba(10,14,19,0)"))])); p.c.fr(0., 0., w * 0.56, h); let y = h * 0.978 - 1.2 * e; for (d, c) in [(e / 16., "#000000"), (0., "#dfe5ea")] { p.txt(&t, w * 0.05 + d, y + d, 0.86, 400., 100., c, Al::L, 1.4); p.txt("Térkép: © OpenStreetMap contributors, Microsoft. Textúrák: Poly Haven, CC0.", w * 0.97 + d, y + d, 0.86, 400., 100., c, Al::R, 1.4); } self.hud.set(12, Some(&p.c.m))?; self.menu.back = key; Ok(())
     }
     fn p_title(&self, p: &mut Page<Cmd>) {
         let e = p.e; let x = 0.5 * e; let q = p.place("Pécel", x, 0., 3.6); p.y = q + 1.2 * e; let t = 25. * e;

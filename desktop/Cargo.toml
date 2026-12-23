@@ -13,10 +13,6 @@ path = "src/main.rs"
 name = "motor"
 path = "src/lib.rs"
 
-[[bin]]
-name = "arany"
-path = "src/bin/arany.rs"
-
 [dependencies]
 winit = "0.30"
 glutin = "0.32"

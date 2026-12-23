@@ -19,7 +19,7 @@ for k_ in ('secondary', 'tertiary', 'unclassified', 'residential', 'living_stree
 GMAX = dict(motorway=.032, trunk=.032, primary=.05, secondary=.055, ramp=.055, link=.06, rail=.018, light_rail=.025)
 RAD = dict(motorway=900, trunk=900, primary=160, secondary=110, tertiary=60, unclassified=35, residential=16, living_street=12, service=8,
            track=10, path=4, footway=3, cycleway=8, ramp=70, link=25, rail=500, light_rail=250, stream=6)
-# csomópontok, ahol a rövid simítás lépcsőt hagyna (tools/test/roadcheck.ts találatai)
+# csomópontok, ahol a rövid simítás lépcsőt hagyna (a korábbi útellenőrző találatai)
 SIMA = [(-1932, -7287), (-1961, -7320), (-7346, 13), (-6434, 1206), (-6461, 1264), (-1572, -3872), (-6915, -5562), (1290, 1147), (-7055, -5587), (2174, -1247), (668, 292), (823, 212)]
 DEFSPEED = dict(motorway=130, trunk=110, primary=90, secondary=90, tertiary=70, unclassified=50, residential=50, living_street=20, service=20,
                 track=30, path=10, footway=5, cycleway=20, ramp=60, link=50, rail=80, light_rail=60, stream=0)

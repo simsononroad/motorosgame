@@ -1,0 +1,3 @@
+# a windowsos program önmagában fusson, külön telepített Visual C++ csomag nélkül
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

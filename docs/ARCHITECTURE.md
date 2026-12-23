@@ -1,10 +1,12 @@
 # Péceli motorozás – felépítés
 
-Webes 3D motoros játék (three.js WebGL2 + TypeScript + Vite). Felület: magyar.
+Asztali 3D motoros játék (Rust + OpenGL, `desktop/`). Felület: magyar.
+
+A játék eredetileg webes volt (three.js + TypeScript, `src/`), a Rust-változat annak modulonkénti átirata. A webes változatot a felhasználó kérésére 2026-12-23-án töröltük, a git `a600218` mentésében megvan (`git show a600218:src/…`). A lenti leírásokban szereplő `.ts` nevek arra vonatkoznak; a Rust-párjuk ugyanazt a nevet viseli `desktop/src/` alatt (a megfeleltetés: `docs/ASZTALI.md`).
 
 ## Rögzített döntések
 - Motormodellek: saját modellezés Blenderben (bpy, `tools/bikes/*.py`), fotók + gyári méretek alapján. A felhasználó ezt kérte.
-- Térkép: OpenStreetMap (ODbL, "© OpenStreetMap contributors" kötelező a játékban), nem Google.
+- Térkép: OpenStreetMap, a hiányzó házak alaprajza a Microsoft Global ML Building Footprintsből (mindkettő ODbL, a nevük kötelező a játékban), nem Google. Kitalált ház nincs. A házak formája: `desktop/src/world/house.rs`.
 - Textúra/ég: Poly Haven CC0. Letöltési cache: `.cache`, a játékba a `public/tex`, `public/sky` kerül.
 - Célgép: Radeon iGPU (2 CU), 1080p -> minőségi szintek + dinamikus felbontás kötelező.
 - Nyers térképadat: `tools/data/` (raw OSM + DEM), sütés: `tools/bake_world.py`.
@@ -14,7 +16,7 @@ Origó: lat0 47.4893, lon0 19.3417 (Pécel). x = kelet (m), y = fel, z = dél (m
 
 ## Világ
 - `public/world/`: dem.bin (alap domborzat), roads (gráf + magasságok), buildings, landuse raszter, extra (kerítés, oszlop, jelzőtábla...).
-- A chunkokat (256 m) web workerek építik (`src/world/chunkWorker.ts`), BVH-val együtt.
+- A chunkokat (256 m) háttérszálak építik (`desktop/src/world/stream.rs`), BVH-val együtt.
 - Talajlekérdezés: SOHA nem height(x,z), hanem sugár a motor saját "le" irányában a chunkok BVH-ján (hurok, felüljáró miatt).
 - Szakadék ("hole volume"): orientált téglatest; a terep/út shader eldobja a pixeleket, az ütközés átugorja, külön falmesh készül.
 
@@ -23,14 +25,14 @@ Pécel terei, parkjai, játszóterei legyenek kidolgozva: burkolat, padok, fák,
 Referencia: mapillary.com utcaképek (csak nézni, képeket nem mentünk a játékba). Forrás: OSM leisure/amenity/place + `tools/world/squares.py`.
 
 ## Motorok
-- Egyetlen spec tábla: `src/bikes/specs.ts` (tömeg, nyomatékgörbe, áttételek, légellenállás, gyújtási sorrend, ár).
+- Egyetlen spec tábla: `desktop/src/bikes/adat.json`, beolvassa a `specs.rs` (tömeg, nyomatékgörbe, áttételek, légellenállás, gyújtási sorrend, ár).
   Fizika, mérőpad, bolt, tuning és hang MIND ebből olvas.
 - GLB csomópontnevek: `wheel_f`, `wheel_r`, `steer` (villa+kormány+első kerék), `swingarm`, `body`, `exhaust_stock`, `exhaust_*`.
   Festhető anyagok: `paint_a`, `paint_b`, `paint_c`; matricamaszk UV: oldalnézeti vetítés.
 
 ### Műszerfal (felhasználói követelmény)
 Minden motor műszerfala MŰKÖDIK: élő sebesség, fordulatszám, fokozat, pontos idő, üzemanyagszint, megtett km (+ napi km, vízhő).
-Belső nézetből is olvasható. A GLB-ben `dash_screen` nevű, 0..1 UV-jű felület; a tartalmát `src/bikes/dashboard.ts` rajzolja CanvasTexture-re.
+Belső nézetből is olvasható. A GLB-ben `dash_screen` nevű, 0..1 UV-jű felület; a tartalmát `desktop/src/render/dash.rs` rajzolja textúrára.
 Stílus motoronként a specből (`dash`): pl. Transalp és S1000RR színes TFT, Varadero 125 mutatós (analóg) műszer, mások LCD.
 
 ## Játékmódok
@@ -45,27 +47,18 @@ Stílus motoronként a specből (`dash`): pl. Transalp és S1000RR színes TFT, 
 - Legalább 5 induló, hogy legyen 4. hely.
 
 ## Teszt
-`window.__game` debug API (teleport, sebesség, autopilot, pénz). Playwright-core + ~/.cache/ms-playwright chromium.
+Ablak nélküli próbák: `pecel-moto --proba kép.png …` (minden lehetőség: `docs/ASZTALI.md`, „Tudnivalók”).
 
 ## Állás és folytatás
-Az érvényes állás és a következő lépés: `docs/FOLYTATAS.md`. Az alábbi a 2026-12-22 22:38-as állapot, a tervek még érvényesek.
+Az érvényes állás és a következő lépés: `docs/FOLYTATAS.md`.
 
-**Kész és ellenőrzött:** Pécel + M0 világ, öt motor modellje (Varadero 125, Transalp, NX 500, R7, S1000RR), fizika, motoros, kamerák és tükrök, hang, forgalom.
-
-**Megírva, de még semmi nem használja, képernyőn nem volt kipróbálva (csak típusellenőrzés):**
-- `src/game/solid.ts` – `Solid` testépítő (box, prism, cyl, tube, torus, ball, grid, push/pop), `MT` anyagok, `FX` különleges felületek, `view(mat)` ütközőháló, `solidMat(P)`. Előtte `initSolid(tex.surf)` kell.
-- `src/render/particles.ts` – `Particles`: `add('smoke'|'fire'|'spark'|'water', x, y, z, {...})`, `update(dt)`, `clear()`, `mesh`.
-
-**Nincs kész:** `src/game/obstacles.ts`, `src/game/race.ts`, `src/world/randomWorld.ts` (csak hibát dob), pályaszerkesztő, `src/ui/*` (menü, kijelző, térkép, bolt, festés, műhely, mérőpad, beállítások felülete), a `specs.ts` további 17 motorjának modellje, `daycycle` beállítás, végteszt.
-
-**Terv az akadályokhoz és versenyekhez**
+**Az akadályok és versenyek szabályai**
 - `obstacles.ts`: `set(Placed[])`, `add`, `remove`, `update(dt, t, riders)`, `mods(track): LineMod[]`, `ents(): Ent[]` (→ `traffic.setExtra`), `clear()`. Testek: `Collider.bodies`, szakadék: `Collider.holes` + `U.uHoleA/B/N`.
 - Lyuk: A = (x, z, c, s), B = (hx, hz, top, depth); helyi x = dx·c + dz·s, helyi z = −dx·s + dz·c. A `Box` előjele ettől eltér: helyi x = dx·c − dz·s, helyi z = dx·s + dz·c.
 - Hurok: `BikeSim.guide` középre segít; belépő sebesség kb. √(5·g·r). Szakadék és hurok mérete a motorosztályhoz igazodjon, minden ellenőrzőpont után legyen nekifutás.
 - Verseny: `game.rivals`, `game.onRespawn` (utolsó ellenőrzőpont), `game.onDead`, `game.onAct`, `game.steps`; ellenfelek: `Driver` + `mods`. Világváltás után `game.bind()`.
-- Még nem volt tesztelve: ugrató, hurok, mozgó test, lyuk, éjszakai lámpák, vizes út, gamepad, kipufogók látványa, 1080p sebesség.
 
-**Ellenőrzés:** `npx tsc --noEmit`; `node tools/test/ride.mjs '<query>' '<async js>'`; `node tools/test/tour.mjs <motor>`; `tools/test/roadcheck.ts`; szalagkorlátok: `desktop/examples/korlat.rs` + `tools/world/korlat.py`, `korlat_kereszt.py`.
+**Ellenőrzés:** `docs/FOLYTATAS.md` 7. pont; szalagkorlátok: `desktop/examples/korlat.rs` + `tools/world/korlat.py`, `korlat_kereszt.py`.
 
 ## Kódtérkép és szabályok (referencia új beszélgetéshez)
 
@@ -87,7 +80,6 @@ Az érvényes állás és a következő lépés: `docs/FOLYTATAS.md`. Az alábbi
 **Világadat.** `.bin` = gzip [u32 fejléchossz][JSON {arrays, meta}][8 bájtra igazított tömbök]. Útosztályok: 0 autópálya, 1 autóút, 2 főút, 3 összekötő, 4 bekötő, 5 besorolatlan, 6 lakóutca, 7 lakó-pihenő, 8 szerviz, 9 földút, 10 ösvény, 11 járda, 12 kerékpárút, 13 ráhajtó, 14 átkötő, 15 vasút, 16 HÉV, 17 patak, 18 part. Fizikai felületek: 0 aszfalt, 1 beton, 2 térkő, 3 kavics, 4 sín, 5 víz, 6 föld, 7 fű, 8 erdő, 9 fa, 10 fém, 11 jég, 12 olaj, 13 homok, 14 sár, 15 gyorsító.
 Buktató: a shapely `unary_union(tömb)` mindent egybeolvaszt, páronkénti vágáshoz `cutpairs` (`tools/world/net.py`).
 
-**Kipróbálás.** `?m=<motor>` (játék az adott motorral), `?dev=1`, `?bike=<id>` és `?car=` (nézegető); `window.__game = {g, cm, cam, sky, view(x, z, h, yaw, pitch), ready}`.
 Hasznos nézetek [x, z, h, yaw, pitch]: M0-portál [−1893, 691, 1.5, 137, 3], Pécel tábla [1253, −504, 1.6, −101, 0], Kossuth tér [−68, 114, 2.2, −28, −6], Ráday [14, −172, 2.2, −35, −6], buszvégállomás [109, 1330, 2.2, 0, −4], légi [0, 300, 60, −10, −16].
 Motorfotók csak nézegetéshez (a játékba és a statisztikába nem kerülhetnek): `https://www.1000ps.com/en-us/model/<szám>/<név>`; Transalp 11389, NX500 12214, R7 10661, S1000RR 3723, Varadero 1711, Africa Twin 9895, CBR600RR 1259, MT-07 7574, Ténéré 9557, R1300GS 12167, Panigale 9182, Low Rider S 15635, Z900 1507, Ninja 500 12220, H2 7921, 125 Duke 6673, 390 Duke 7338, ETZ 250 3851, Hayabusa 26, Street Triple 8884.
 Hangmérés (earshot, z): Varadero 4,84; S1000RR 4,03; R7 4,14; robbanás 4,50; üveg 4,21; gyenge: kürt 2,32, teherautó 1,64, autó 0,57, váltás −0,20.

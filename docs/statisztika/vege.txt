@@ -1,1 +1,1 @@
-Szabad motorozásban minden motor végtelen pénzzel tuningolható, a versenyeken pedig kikapcsolhatók az akadályok, mindkét játékban. Hátravan a feltöltés a GitHubra, a Windowsos változat frissítése és egy próba igazi kontrollerrel.
+Az egész térképen valódi házak állnak: 24 922 új alaprajz került a kitalált épületek helyére, és a házak, a színek is élethűbbek. Hátravan az új térkép sebességének mérése a ThinkPaden, a linuxos változat kipróbálása és egy próba igazi kontrollerrel.

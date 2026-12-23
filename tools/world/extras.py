@@ -1,6 +1,5 @@
 """Útexport + utcai részletek: lekerekítések, járdák, kerítések, oszlopok, táblák, fák, vizek."""
 import collections, json, math, os, pickle, re, sys, time
-from multiprocessing import get_context; Pool = get_context("fork").Pool      # a Python 3.14 alapja (forkserver) nem örökli a globális változókat
 import numpy as np, shapely
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, MultiLineString, box
@@ -9,7 +8,7 @@ from common import *
 from roads import CLS, CI, DRIVE
 from net import Net, PR, PATHS, RoadSurf, flat, polys, yaw
 
-# pont-típusok (src/world/types.ts-sel egyezzen!)
+# pont-típusok (a játék a `pk` tömb számai szerint rajzol: desktop/src/render, desktop/src/world; ezekkel egyezzen!)
 PT = dict(pole=0, lamp=1, tree=2, conifer=3, bush=4, tower=5, catenary=6, sign_stop=7, sign_give=8, sign_speed=9, sign_town=10, sign_cross=11, signal=12, bus_stop=13, shelter=14,
           bench=15, bin=16, lamp_old=17, planter=18, ball_bush=19, plum=20, gate=21, mbarrier=22, highmast=23, playground=24, slide=25, swing=26, statue=27, fountain=28, well=29,
           flagpole=30, phonebox=31, kiosk=32, parcel=33, cabinet=34, milestone=35, poplar=36, birch=37, sign_town_end=38, delineator=39, picnic=40, mirror=41, chestnut=42)
@@ -172,10 +171,16 @@ def main():
                 l = rs.clip(l, .5, True)
                 for m in flat(l):
                     if m.geom_type == 'LineString' and m.length > 2: fences.append((np.asarray(m.coords), FT['mesh'] if r2 < .74 else FT['hedge'] if r2 < .86 else FT['wood'], i))
+            # hátsó kerítés a kert végében
+            if h32(i, 24) < .5:
+                D = front + 4 + math.sqrt(P.area) + 13 + 8 * h32(c, sd, 25); q_ = [R.at(c, v) for v in (a + .2, e_ - .2)]; l = LineString([(v[0] - v[4] * sd * D, v[1] + v[3] * sd * D) for v in q_]); nb = [bp[j] for j in btree.query(l.buffer(.6))]
+                if nb: l = l.difference(shapely.union_all(nb).buffer(.4))
+                for m in flat(rs.clip(l, .8, True)):
+                    if m.geom_type == 'LineString' and m.length > 3 and rs.dist(m.centroid.x, m.centroid.y, 12, True) >= 5: fences.append((np.asarray(m.coords), FT['mesh'] if r1 < .6 else FT['hedge'] if r1 < .85 else FT['wood'], i))
             # kertfák, bokrok
-            for m in range(4):
-                if h32(i, 31, m) > (.62, .5, .36, .3)[m]: continue
-                sa = a + 1.5 + (e_ - a - 3) * h32(i, 32, m); dd = (df + 1.4 + (front - df) * h32(i, 33, m)) if m == 3 and front - df > 4 else front + 4 + math.sqrt(P.area) * .8 + 16 * h32(i, 34, m)
+            for m in range(6):
+                if h32(i, 31, m) > (.66, .56, .42, .3, .4, .26)[m]: continue
+                sa = a + 1.5 + (e_ - a - 3) * h32(i, 32, m); dd = (df + 1.4 + (front - df) * h32(i, 33, m)) if m == 3 and front - df > 4 else front + 4 + math.sqrt(P.area) * .8 + (16 if m < 4 else 26) * h32(i, 34, m)
                 x, z, h, ux, uz, _k = R.at(c, sa); tx, tz = x - uz * sd * dd, z + ux * sd * dd
                 if free(tx, tz, 1.6, 1.2):
                     v = h32(i, 35, m); kd = 'tree' if v < .5 else 'conifer' if v < .68 else 'bush' if v < .8 else 'birch' if v < .88 else 'plum' if v < .94 else 'poplar'

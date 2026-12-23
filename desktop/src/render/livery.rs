@@ -1,4 +1,4 @@
-//! Fényezések lejátszása (src/bikes/livery.ts, liveries*.ts): a webes festőkód kimentett rajzparancsai (tools/desktop/festes.ts) bármilyen színnel.
+//! Fényezések lejátszása (src/bikes/livery.ts, liveries*.ts): a kimentett rajzparancsok (desktop/adat/motor/festes.bin) bármilyen színnel.
 use super::{bike::art_dir, canvas::{col, Cv, Ink}, hud::Al}; use serde_json::Value as J; use std::{collections::HashMap, io::Read, sync::LazyLock}; use tiny_skia::{Color, Pixmap};
 /// egy gyári fényezés: név, színek, fémes és matt hatás, rajzparancsok
 pub struct Look { pub n: String, pub c: Vec<String>, pub metal: f32, pub matt: f32, o: Vec<J> }

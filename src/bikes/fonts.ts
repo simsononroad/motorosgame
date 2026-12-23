@@ -1,3 +1,0 @@
-// Betűk: Ubuntu Sans (Ubuntu Font Licence), Liberation (OFL).
-let p: Promise<void> | null = null;
-export function loadFonts(base: string) { return (p ??= (async () => { const F: [string, string, any][] = [['US', 'UbuntuSans.ttf', { weight: '100 800', stretch: '75% 100%', style: 'normal' }], ['US', 'UbuntuSans-Italic.ttf', { weight: '100 800', stretch: '75% 100%', style: 'italic' }], ['LS', 'LiberationSans-BoldItalic.ttf', { weight: '700', style: 'italic' }], ['LT', 'LiberationSerif-Bold.ttf', { weight: '700' }]]; await Promise.all(F.map(async ([n, f, o]) => { const x = new FontFace(n, `url(${base}fonts/${f})`, o); (document.fonts as any).add(await x.load()); })); })().catch((e) => console.warn('betűk', e))); }

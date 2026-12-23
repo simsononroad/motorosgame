@@ -1,6 +1,5 @@
 """Egységes útfelület, 1. rész: átfedés nélküli úttest (rangsor szerint levágva), íves sarkok, parkolók, burkolatijel-vágások -> surfA.pkl"""
 import collections, math, os, pickle, sys, time
-from multiprocessing import get_context; Pool = get_context("fork").Pool      # a Python 3.14 alapja (forkserver) nem örökli a globális változókat
 import numpy as np, shapely
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box
@@ -47,6 +46,9 @@ def fillet(nid):
             if g.distance(A) < .06 and g.distance(B) < .06: out.append((g.buffer(.03, join_style=2).simplify(.02), s, int(cm), nid, m, L[0][0]))
     return out
 
+def _hv(v):
+    global HV; HV = v
+
 def holes(a):
     """forgalmi szigetek: az úttest által teljesen körbezárt kis területek"""
     x, z, T, q = a; g = shapely.union_all(HV[q]).buffer(.03, quad_segs=1, join_style=2); o = []
@@ -58,7 +60,7 @@ def holes(a):
 
 def main():
     t0 = time.time(); setup(); print('szakasz', len(G), 'szélesség ok', f'{time.time()-t0:.1f}s')
-    with Pool(8) as pool: FI = [f for r in pool.imap(fillet, [n for n, L in R.jn.items() if len(L) > 1], chunksize=64) for f in r]
+    with Pool(8, setup) as pool: FI = [f for r in pool.imap(fillet, [n for n, L in R.jn.items() if len(L) > 1], chunksize=64) for f in r]
     print('sarokív', len(FI), f'{time.time()-t0:.1f}s')
     # --------- burkolati jelek megszakítása
     hw = np.maximum(R.wl, R.wr); cuts = collections.defaultdict(list); MARK = {0, 1, 2, 3, 4, 5, 6, 13, 14}
@@ -134,7 +136,7 @@ def main():
             q = vt.query(box(x - 60, z - 60, x + T_ + 60, z + T_ + 60))
             if len(q): tl.append((x, z, T_, q))
     global HV; HV = vd
-    with Pool(8) as pool: H = [h for r in pool.imap_unordered(holes, tl, chunksize=2) for h in r]
+    with Pool(8, _hv, (vd,)) as pool: H = [h for r in pool.imap_unordered(holes, tl, chunksize=2) for h in r]
     H = [h for h in H if h.area > 5 and h.buffer(-.7).area > 1.5]; ft = STRtree(fp); isl = []; dead = [f[0] for f in FI if f[1] in (0, 1, 2)]
     HA = np.array(H); a, b = ft.query(HA, predicate='intersects'); fp = cutpairs(fp, b, HA[a]); gc = R.near
     for h in H:

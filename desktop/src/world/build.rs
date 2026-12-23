@@ -1,6 +1,6 @@
 //! Egy 256 m-es terület teljes geometriája (src/world/chunkBuild.ts, chunkWorker.ts)
-use super::{earcut::earcut, mb::*, noise::*, surface::*, terrain::Terrain, types::{c, is_drive, ph, s, PRIO}, wd::{RoadNet, WorldData}};
-use std::{collections::HashMap, f64::consts::PI};
+use super::{earcut::earcut, mb::*, noise::*, surface::*, terrain::Terrain, types::{c, is_drive, ph, s, PRIO}, wd::WorldData};
+use std::{collections::HashMap};
 pub const PHYS_OF_SURF: [u8; 7] = [ph::ASPHALT, ph::CONCRETE, ph::PAVER, ph::GRAVEL, ph::RAIL, ph::WATER, ph::DIRT];
 /// előre csoportosított elemek chunkonként
 #[derive(Default)] pub struct Aux { rail_skip: HashMap<usize, Vec<(f64, f64)>>, fence: HashMap<i64, Vec<usize>>, point: HashMap<i64, Vec<usize>>, wire: HashMap<i64, Vec<usize>> }
@@ -18,13 +18,13 @@ pub fn prepare(w: &WorldData) -> Aux {
 /// ütközőháló: járható felület vagy szilárd falak
 #[derive(Clone, Default, Debug)] pub struct ColMesh { pub pos: Vec<f32>, pub idx: Vec<u32>, pub mat: Vec<u8> }
 #[derive(Clone, Default, Debug)] pub struct Chunk { pub cx: i32, pub cz: i32, pub lod: i32, pub ground: Ground, pub road: Option<Mesh>, pub build: Option<Mesh>, pub cut: Option<Mesh>, pub leaf: Option<Mesh>, pub water: Option<Mesh>, pub wire: Vec<f32>, /** x,y,z,yaw,scale,aux,kind */ pub inst: Vec<f32>, pub mask: Option<Vec<u8>>, pub col: Option<ColMesh>, pub solid: Option<ColMesh>, pub min_y: f64, pub max_y: f64 }
-type C3 = [f64; 3];
+pub type C3 = [f64; 3];
 const WALLC: [C3; 16] = [[232., 200., 134.], [238., 222., 186.], [240., 236., 226.], [214., 208., 196.], [228., 184., 142.], [208., 160., 134.], [204., 212., 180.], [196., 206., 212.], [222., 196., 156.], [240., 214., 120.], [236., 232., 214.], [186., 176., 160.], [226., 150., 96.], [244., 240., 236.], [216., 190., 128.], [230., 206., 178.]];
 const CROPC: [C3; 8] = [[214., 190., 122.], [112., 142., 58.], [138., 112., 84.], [206., 188., 78.], [168., 174., 96.], [92., 128., 48.], [190., 158., 104.], [146., 162., 76.]];
 pub const FENCE_H: [f64; 11] = [1.35, 1.5, 1.45, 1.7, 1.5, 1.7, 0.78, 3.7, 1.05, 0.85, 1.2];
-fn q4(a: C3, b: C3, c: C3, d: C3) -> [f64; 12] { [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]] }
-fn t3(a: C3, b: C3, c: C3) -> [f64; 9] { [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]] }
-fn tc(m: &mut MB, l: i32, c: C3) { m.m1(l).tint(c[0], c[1], c[2]); }
+pub fn q4(a: C3, b: C3, c: C3, d: C3) -> [f64; 12] { [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]] }
+pub fn t3(a: C3, b: C3, c: C3) -> [f64; 9] { [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]] }
+pub fn tc(m: &mut MB, l: i32, c: C3) { m.m1(l).tint(c[0], c[1], c[2]); }
 /// talajmagasság tárgyakhoz: burkolaton a burkolaté
 struct Gy<'a, 'w> { t: &'a mut Terrain<'w>, smp: Option<&'a SurfSampler>, ox: f64, oz: f64 }
 impl Gy<'_, '_> { fn y(&mut self, x: f64, z: f64) -> f64 { self.smp.and_then(|s| s.at(x - self.ox, z - self.oz)).unwrap_or_else(|| self.t.height(x, z)) } }
@@ -122,7 +122,7 @@ pub fn build_chunk(w: &WorldData, aux: &Aux, cx: i32, cz: i32, lod: i32) -> Chun
     let (wx, wz) = (&w.ext_d.wx, &w.ext_d.wz);
     for q in &tr.water { let (mx, mz) = ((q.x0 + q.x1) / 2., (q.z0 + q.z1) / 2.); if mx < ox || mx >= ox + ch || mz < oz || mz >= oz + ch { continue; } let fl: Vec<f64> = (q.a..q.b).flat_map(|i| [wx[i] as f64, wz[i] as f64]).collect(); let o = wt.n(); for p in fl.chunks(2) { wt.v(p[0] - ox, q.y, p[1] - oz, 0., 1., 0., p[0], p[1]); }
         poly_tris(&fl, |p, r_, u, neg| { if neg { wt.t(o + p, o + r_, o + u) } else { wt.t(o + p, o + u, o + r_) } if lod == 0 { let v = |i: u32| [fl[i as usize * 2] - ox, q.y - 0.5, fl[i as usize * 2 + 1] - oz]; col.tri(t3(v(p), v(r_), v(u)), ph::WATER); } }); }
-    if w.bld.is_some() { buildings(w, &mut tr, cx, cz, ox, oz, lod, &mut b, &mut col, &mut solid, nn); }
+    if w.bld.is_some() { super::house::buildings(w, &mut tr, cx, cz, ox, oz, lod, &mut b, &mut col, &mut solid, nn); }
     let mut inst: Vec<f32> = vec![]; let mut wire: Vec<f32> = vec![];
     if lod < 2 { let mut gy = Gy { t: &mut tr, smp: smp.as_ref(), ox, oz }; if w.ext.is_some() { fences(w, &mut gy, aux.fence.get(&key).map_or(&[][..], |v| v), lod, &mut b, &mut k_, &mut lf, &mut solid); } if w.squares.is_some() { squares(w, &mut gy, key, ch, lod, &mut r, &mut col, &mut inst); } instances(w, &mut gy, aux, key, ch, lod, &mut inst, &mut wire, &mut b, &mut k_, &mut solid); }
     for v in [&b, &k_] { for p in v.o.pos.chunks(3) { max_y = max_y.max(p[1] as f64); } }
@@ -133,7 +133,7 @@ pub fn build_chunk(w: &WorldData, aux: &Aux, cx: i32, cz: i32, lod: i32) -> Chun
     g.idx = gi; Chunk { cx, cz, lod, ground: g, road: r.out(), build: b.out(), cut: k_.out(), leaf: lf.out(), water: wt.out(), wire, inst, mask, col: col_o, solid: sol_o, min_y: min_y - 8., max_y: max_y + 2. }
 }
 /// sokszög háromszögei; `neg`: a webes körüljárási feltétel
-fn poly_tris(fl: &[f64], mut f: impl FnMut(u32, u32, u32, bool)) { for t in earcut(fl, &[]).chunks(3) { let (p, r, u) = (t[0], t[1], t[2]); let cr = (fl[r * 2] - fl[p * 2]) * (fl[u * 2 + 1] - fl[p * 2 + 1]) - (fl[r * 2 + 1] - fl[p * 2 + 1]) * (fl[u * 2] - fl[p * 2]); f(p as u32, r as u32, u as u32, cr < 0.); } }
+pub fn poly_tris(fl: &[f64], mut f: impl FnMut(u32, u32, u32, bool)) { for t in earcut(fl, &[]).chunks(3) { let (p, r, u) = (t[0], t[1], t[2]); let cr = (fl[r * 2] - fl[p * 2]) * (fl[u * 2 + 1] - fl[p * 2 + 1]) - (fl[r * 2 + 1] - fl[p * 2 + 1]) * (fl[u * 2] - fl[p * 2]); f(p as u32, r as u32, u as u32, cr < 0.); } }
 
 /// terek bútorai, pumpapálya
 fn squares(w: &WorldData, gy: &mut Gy, key: i64, ch: f64, lod: i32, r: &mut MB, col: &mut CB, out: &mut Vec<f32>) {
@@ -159,109 +159,6 @@ fn raster_mask(w: &WorldData, cx: i32, cz: i32, ox: f64, oz: f64, ch: f64, smp: 
         for i in chn[c] as usize..chn[c + 1] as usize { let (mut x0, mut x1, mut z0, mut z1) = (1e9f64, -1e9f64, 1e9f64, -1e9f64); let p: Vec<(f64, f64)> = (ps[i] as usize..ps[i + 1] as usize).map(|k| (pts[k * 2] as f64 * q + h, pts[k * 2 + 1] as f64 * q + h)).collect(); for &(x, z) in &p { x0 = x0.min(x); x1 = x1.max(x); z0 = z0.min(z); z1 = z1.max(z); }
             for j in z0.floor().max(0.) as i64..=z1.floor().min(ch - 1.) as i64 { for ii in x0.floor().max(0.) as i64..=x1.floor().min(ch - 1.) as i64 { let (x, z) = (ii as f64 + 0.5, j as f64 + 0.5); let mut ins = false; let mut g = p.len() - 1; for k in 0..p.len() { let (a, b) = (p[k], p[g]); if (a.1 > z) != (b.1 > z) && x < ((b.0 - a.0) * (z - a.1)) / (b.1 - a.1) + a.0 { ins = !ins } g = k; } if ins { m[j as usize * cn + ii as usize] = 2; } } } } }
     m
-}
-// ==================================================================== épületek
-struct Bld<'a> { kind: u8, seed: f64, base: f64, ye: f64, ca: f64, sa: f64, rects: &'a [i16], q: f64, h: f64 }
-fn poly_area(p: &[f64]) -> f64 { let m = p.len() / 2; let mut s = 0.; for k in 0..m { let j = (k + 1) % m; s += p[k * 2] * p[j * 2 + 1] - p[j * 2] * p[k * 2 + 1]; } s.abs() / 2. }
-fn buildings(w: &WorldData, t: &mut Terrain, cx: i32, cz: i32, ox: f64, oz: f64, lod: i32, b: &mut MB, col: &mut CB, solid: &mut CB, nn: &RoadNet) {
-    if cx < 0 || cz < 0 || cx >= w.meta.ncx || cz >= w.meta.ncz { return; } let bl = w.bld.as_ref().unwrap(); let q = 1. / super::wd::num(&bl.meta["q"]); let ci = (cz * w.meta.ncx + cx) as usize; let h = w.meta.chunk / 2.; let (chn, ps, pts, rs, rects) = (bl.u32("chunk"), bl.u32("ps"), bl.i16("pts"), bl.u32("rs"), bl.i16("rects")); let (kinds, levs, whs, rts, pits, seeds, angs) = (bl.u8("kind"), bl.u8("lev"), bl.u8("wh"), bl.u8("rt"), bl.u8("pit"), bl.u16("seed"), bl.i16("ang"));
-    for i in chn[ci] as usize..chn[ci + 1] as usize {
-        let p: Vec<f64> = (ps[i] as usize * 2..ps[i + 1] as usize * 2).map(|k| pts[k] as f64 * q + h).collect(); let m = p.len() / 2; let kind = kinds[i]; let lev = levs[i] as i32; let wh = whs[i] as f64 / 5.; let rt = rts[i]; let sdi = seeds[i] as usize; let seed = sdi as f64; let mut r = Rng::new(seed * 7919. + 13.); let ang = angs[i] as f64 / 10000.; let (ca, sa) = (ang.cos(), ang.sin()); if lod == 2 && (kind == 1 || kind == 2) && sdi & 3 != 0 { continue; }
-        let (mut gmin, mut gmax, mut mx, mut mz) = (1e9f64, -1e9f64, 0., 0.); for k in 0..m { let y = t.height(p[k * 2] + ox, p[k * 2 + 1] + oz); gmin = gmin.min(y); gmax = gmax.max(y); mx += p[k * 2]; mz += p[k * 2 + 1]; } mx /= m as f64; mz /= m as f64;
-        let base = gmax.min(gmin + 1.6) + if matches!(kind, 0 | 7 | 11) { 0.28 } else { 0.08 }; let ye = base + wh; let floor_h = if lev > 0 { (wh - if kind == 3 { 0.6 } else { 0.2 }) / lev as f64 } else { wh };
-        let wc = WALLC[(r.f() * 16.).floor() as usize]; let big = kind == 4 || kind == 5; let mut wl = if r.f() < 0.7 { s::PLASTER } else { s::PLASTER2 }; let wv = 0.8 + 0.14 * r.f(); let mut wt = wc.map(|v| v * wv);
-        if kind == 6 { wt = [240., 226., 186.]; } if kind == 4 { wl = if r.f() < 0.6 { s::METAL } else { s::CONCWALL }; let g = r.f(); wt = if g < 0.5 { [225., 226., 226.] } else if g < 0.7 { [150., 170., 196.] } else if g < 0.85 { [204., 196., 178.] } else { [150., 160., 150.] }; }
-        if kind == 1 { wl = if r.f() < 0.4 { s::WOOD } else if r.f() < 0.6 { s::METAL } else { s::PLASTER2 }; } if kind == 3 && lev >= 5 { wl = s::CONCWALL; wt = [[226., 220., 206.], [214., 196., 160.], [206., 212., 214.]][sdi % 3]; } if kind == 13 { wl = s::BRICK; } if wl == s::BRICK { wt = [255.; 3]; } if (kind == 0 || kind == 2) && r.f() < 0.05 { wl = s::BRICK; wt = [255.; 3]; }
-        if kind == 8 { canopy(b, solid, &p, m, mx, mz, base, ye, &mut r); continue; } if kind == 10 { tank(b, solid, mx, mz, base, ye, (poly_area(&p) / PI).sqrt()); continue; }
-        let (mut fx, mut fz) = (0., 0.); if lod < 2 { if let Some(nr) = nn.nearest(mx + ox, mz + oz, 45., Some(&|cl, _| (2..=8).contains(&cl)), None) { let (px, pz) = (nn.px(nr.i) + (nn.px(nr.i + 1) - nn.px(nr.i)) * nr.t - ox - mx, nn.pz(nr.i) + (nn.pz(nr.i + 1) - nn.pz(nr.i)) * nr.t - oz - mz); let l = or(hypot(px, pz), 1.); fx = px / l; fz = pz / l; } }
-        let flat = rt == 0; let par = if flat { if kind == 0 { 0.35 } else { 0.5 } } else { 0. }; let plinth = if kind == 0 && r.f() < 0.72 { 0.45 + 0.25 * r.f() } else { 0. }; let pl_l = if r.f() < 0.4 { s::STONE } else { s::PLASTER2 }; let pl_c = if pl_l == s::STONE { 255. } else { 130. + 50. * r.f() };
-        let win_t = if kind == 3 && lev >= 5 { 5 } else if kind == 6 { 7 } else if big { 6 } else { (r.f() * 5.).floor() as i32 }; let shut = r.f() < 0.3; let win_w = if kind == 6 { 1.0 } else if win_t == 4 { 1.9 } else { 1.15 + 0.35 * r.f() }; let win_h = if kind == 6 { 3. } else { 1.4 };
-        let mut best_f = usize::MAX; let mut best_d = 0.35; if fx != 0. || fz != 0. { for k in 0..m { let j = (k + 1) % m; let (dx, dz) = (p[j * 2] - p[k * 2], p[j * 2 + 1] - p[k * 2 + 1]); let l = hypot(dx, dz); if l < 2.4 { continue; } let d = (dz / l) * fx + (-dx / l) * fz; if d > best_d { best_d = d; best_f = k; } } }
-        let mut acc = 0.;
-        for k in 0..m {
-            let j = (k + 1) % m; let (x0, z0, x1, z1) = (p[k * 2], p[k * 2 + 1], p[j * 2], p[j * 2 + 1]); let (dx, dz) = (x1 - x0, z1 - z0); let l = hypot(dx, dz); if l < 0.05 { continue; } let (nx, nz) = (dz / l, -dx / l); let (top, bot) = (ye + par, gmin - 0.5); tc(b, wl, wt); let nr = [nx, 0., nz];
-            if plinth != 0. && lod < 2 { let y = base + plinth - 0.28; b.quad([x0, y, z0, x1, y, z1, x1, top, z1, x0, top, z0], nr, [acc, plinth, acc + l, top - base]); b.m1(pl_l).tint(pl_c, pl_c, pl_c); let o = 0.04; b.quad([x0 + nx * o, bot, z0 + nz * o, x1 + nx * o, bot, z1 + nz * o, x1 + nx * o, y, z1 + nz * o, x0 + nx * o, y, z0 + nz * o], nr, [acc, bot - base, acc + l, plinth]); }
-            else { b.quad_ao([x0, bot, z0, x1, bot, z1, x1, top, z1, x0, top, z0], nr, [acc, bot - base, acc + l, top - base], [205., 255.]); }
-            if lod == 0 { solid.wall(x0, z0, x1, z1, bot, bot, top, top, 1); }
-            if lod < 2 && kind != 1 && !(kind == 2 && k != best_f) && l > 1.7 {
-                let put = |b: &mut MB, s: f64, y: f64, ww: f64, hh: f64, cell: i32, lay: i32| { let o = 0.045; let (sx, sz) = (x0 + (dx / l) * (s - ww / 2.) + nx * o, z0 + (dz / l) * (s - ww / 2.) + nz * o); let (ex, ez) = (x0 + (dx / l) * (s + ww / 2.) + nx * o, z0 + (dz / l) * (s + ww / 2.) + nz * o); let (u, v) = ((cell % 4) as f64 / 4., (cell / 4) as f64 / 4.); let e = 0.004; b.m1(lay).quad([sx, y, sz, ex, y, ez, ex, y + hh, ez, sx, y + hh, sz], nr, [u + 0.25 - e, v + 0.25 - e, u + e, v + e]); };
-                b.tint(255., 255., 255.);
-                if big { if kind == 5 && k == best_f { let cnt = (l / 4.2).floor().max(1.); for q in 0..cnt as i32 { let c = (r.f() * 8.).floor() as i32; put(b, ((q as f64 + 0.5) * l) / cnt, base, (l / cnt - 0.2).min(4.), 3.1, c, s::SHOP); } }
-                    else if l > 9. { let cnt = (l / 7.).floor(); for q in 0..cnt as i32 { let g = hash2(seed, (k * 17) as f64 + q as f64, 0); let u = ((q as f64 + 0.5) * l) / cnt; if g < 0.3 && wh > 4.4 { put(b, u, base, 3.8, 4., 8 + (sdi % 4) as i32, s::SHOP) } else if g < 0.75 { put(b, u, base + (wh - 1.7).min(2.6), 3.6, 1.2, 12 + (sdi % 2) as i32, s::SHOP) } } } }
-                else if kind == 2 { let c = 8 + (r.f() * 4.).floor() as i32; put(b, l / 2., base, (l - 0.3).min(2.7), (wh - 0.15).min(2.2), c, s::DOOR); }
-                else {
-                    let sp = if kind == 3 { 2.9 } else if kind == 6 { 4. } else { 2.7 + 0.5 * r.f() }; let cnt = ((l - 0.5) / sp).floor().max(1.); let cni = cnt as i32; let door = if k == best_f { (r.f() * cnt).floor() as i32 } else { -1 }; let gar = if k == best_f && kind == 0 && l > 7.5 && r.f() < 0.28 { if door == 0 { cni - 1 } else { 0 } } else { -1 };
-                    for f in 0..lev { for q in 0..cni {
-                        let u = ((q as f64 + 0.5) * l) / cnt; let y = base + f as f64 * floor_h; if f == 0 && q == gar { let c = 8 + (r.f() * 4.).floor() as i32; put(b, u, base - 0.15, 2.5, 2.2, c, s::DOOR); continue; } if f == 0 && q == door { let c = (r.f() * 8.).floor() as i32; put(b, u, base - 0.05, 1.05, 2.15, c, s::DOOR); continue; }
-                        let (kf, qf, ff) = (k as f64, q as f64, f as f64); if kind == 0 && k != best_f && hash2(seed, kf * 31. + qf * 7. + ff, 0) < 0.35 { continue; } if l / cnt < 1.5 { continue; }
-                        let cell = if shut && hash2(seed, qf + 40. * ff + kf * 5., 0) < 0.55 { 8 + (sdi % 4) as i32 } else if win_t == 5 { 12 + ((q + f) & 1) } else if win_t == 7 { 14 } else { win_t + if hash2(seed, qf * 3. + ff * 11. + kf, 0) < 0.4 { 4 } else { 0 } };
-                        let yy = y + if kind == 6 { 2. } else { 0.92 }; let hh = (floor_h - 1.1).min(win_h); if hh < 0.6 { continue; } let ww = win_w.min(l / cnt - 0.4); put(b, u, yy, ww, hh, cell, s::WINDOW);
-                        if lod == 0 { b.m1(s::CONCWALL).tint(236., 234., 228.); let (px, pz) = (x0 + (dx / l) * u + nx * 0.09, z0 + (dz / l) * u + nz * 0.09); b.boxx(px, yy - 0.05, pz, ww / 2. + 0.07, yy, 0.09, dx / l, dz / l, 1., true, true); b.tint(255., 255., 255.); }
-                    } }
-                }
-            }
-            acc += l;
-        }
-        // ---------- tető
-        let rr = r.f(); let rl = if big || kind == 13 && rr < 0.3 { s::METAL } else if kind == 6 || rr < 0.44 { s::ROOFRED } else if rr < 0.76 { s::ROOFBROWN } else if rr < 0.93 { s::ROOFGREY } else { s::METAL }; let v = (0.82 + 0.26 * r.f()).min(1.); let rc = if rl == s::METAL { if big { [205., 208., 212.] } else { [[150., 62., 52.], [96., 104., 112.], [120., 88., 66.]][sdi % 3] } } else { [255. * v, 250. * v, 246. * v] };
-        let r0 = rs[i] as usize; let rn = rs[i + 1] as usize - r0; let bi = Bld { kind, seed, base, ye, ca, sa, rects, q, h };
-        if flat || rt == 5 || rn == 0 {
-            let (mut ax, mut az, mut s2) = (0., 0., 0.); for k in 0..m { let j = (k + 1) % m; let f = p[k * 2] * p[j * 2 + 1] - p[j * 2] * p[k * 2 + 1]; ax += (p[k * 2] + p[j * 2]) * f; az += (p[k * 2 + 1] + p[j * 2 + 1]) * f; s2 += f; } ax /= or(3. * s2, 1.); az /= or(3. * s2, 1.);
-            if rt == 5 { tc(b, rl, rc); let ah = ((s2.abs() / 2.).sqrt() * 0.32).min(3.2); for k in 0..m { let j = (k + 1) % m; let (dx, dz) = (p[j * 2] - p[k * 2], p[j * 2 + 1] - p[k * 2 + 1]); let l = or(hypot(dx, dz), 1.); let (nx, nz) = (dz / l, -dx / l); let d = ((ax - p[k * 2]) * nx + (az - p[k * 2 + 1]) * nz).abs(); let sl = or(hypot(d, ah), 1.); let g = |k: usize| (p[k * 2] + (p[k * 2] - ax) * 0.07, p[k * 2 + 1] + (p[k * 2 + 1] - az) * 0.07); let (a, c) = (g(k), g(j)); b.tri([a.0, ye - 0.05, a.1, c.0, ye - 0.05, c.1, ax, ye + ah, az], [(nx * ah) / sl, d / sl, (nz * ah) / sl], [0., 0., l, 0., l / 2., sl]); if lod == 0 { col.tri([a.0, ye, a.1, c.0, ye, c.1, ax, ye + ah, az], ph::PAVER); } } }
-            else {
-                let l_ = if big && r.f() < 0.5 { s::METAL } else { s::BITUMEN }; tc(b, l_, if big { [200., 202., 205.] } else { [235., 230., 224.] }); let o = b.n(); for k in 0..m { b.v(p[k * 2], ye, p[k * 2 + 1], 0., 1., 0., p[k * 2], p[k * 2 + 1]); }
-                poly_tris(&p, |a, c, d, neg| { if neg { b.t(o + a, o + c, o + d) } else { b.t(o + a, o + d, o + c) } if lod == 0 { let f = |i: u32| [p[i as usize * 2], ye, p[i as usize * 2 + 1]]; col.tri(t3(f(a), f(c), f(d)), ph::CONCRETE); } });
-                if lod < 2 { b.m1(s::CONCWALL).tint(215., 212., 206.); for k in 0..m { let j = (k + 1) % m; let (ax, az, bx, bz) = (p[k * 2], p[k * 2 + 1], p[j * 2], p[j * 2 + 1]); let (dx, dz) = (bx - ax, bz - az); let l = or(hypot(dx, dz), 1.); let (ix, iz) = (-(dz / l) * 0.25, (dx / l) * 0.25); let t = ye + par; b.quad([ax, t, az, bx, t, bz, bx + ix, t, bz + iz, ax + ix, t, az + iz], [0., 1., 0.], [0., 0., l, 0.25]); b.quad([ax + ix, ye, az + iz, bx + ix, ye, bz + iz, bx + ix, t, bz + iz, ax + ix, t, az + iz], [ix * 4., 0., iz * 4.], [0., 0., l, par]); } }
-            }
-        } else { for k in 0..rn { roof_rect(b, col, lod, &bi, r0 + k, pits[i] as f64, rt, rl, rc, wl, wt, k, big, win_t); } }
-        // ---------- kémény, torony
-        if rn > 0 && lod == 0 && matches!(kind, 0 | 7 | 11) && r.f() < 0.85 { let [x, z, hx, hz] = bi.rect(r0); let rh = hx.min(hz) * ((pits[i] as f64 * PI) / 180.).tan(); let u = (r.f() - 0.5) * hx; let u2 = (if r.f() < 0.5 { 1. } else { -1. }) * hx.min(hz) * 0.25; let (lx, lz) = if hx >= hz { (u, u2) } else { (u2, u) }; let (px, pz) = (x + lx * ca - lz * sa, z + lx * sa + lz * ca); let ml = if r.f() < 0.6 { s::BRICK } else { s::PLASTER2 }; b.m1(ml).tint(225., 215., 208.); b.bx(px, ye + rh * 0.4, pz, 0.28, ye + rh + 0.65, 0.24, ca, sa); b.m1(s::CONCWALL).tint(190., 188., 182.); b.boxx(px, ye + rh + 0.65, pz, 0.34, ye + rh + 0.73, 0.3, ca, sa, 1., true, true); }
-        if kind == 6 && rn > 0 && poly_area(&p) > 60. { church(b, solid, &bi, r0, fx, fz, wt, wl, lod); }
-    }
-}
-impl Bld<'_> { fn rect(&self, r: usize) -> [f64; 4] { let v = |k: usize| self.rects[r * 4 + k] as f64 * self.q; [v(0) + self.h, v(1) + self.h, v(2), v(3)] } }
-/// téglalap alapú tető: 1 nyereg, 2 konty, 3 sátor, 4 félnyereg
-fn roof_rect(b: &mut MB, col: &mut CB, lod: i32, bi: &Bld, ri: usize, pitch: f64, rt: u8, rl: i32, rc: C3, wl: i32, wt: C3, k: usize, big: bool, win_t: i32) {
-    let [x, z, mut hx, mut hz] = bi.rect(ri); let (mut c, mut s_) = (bi.ca, bi.sa); let ye = bi.ye; let _ = (bi.kind, bi.seed); if hz > hx { std::mem::swap(&mut hx, &mut hz); c = -bi.sa; s_ = bi.ca; }
-    let tp = ((pitch * PI) / 180.).tan(); let rh = if rt == 4 { hz * 2. * (((if big { 5. } else { 11. }) * PI) / 180.).tan() } else { hz * tp }; let o = if big { 0.15 } else { 0.5 }; let og = if rt == 1 { if big { 0.1 } else { 0.35 } } else { o }; let th = if big { 0.12 } else { 0.17 };
-    let g = |a: f64, b: f64| [x + a * c - b * s_, z + a * s_ + b * c]; let yo = ye + 0.02;
-    let mut face = |b: &mut MB, pts: &[[f64; 5]], nx: f64, ny: f64, nz: f64| {
-        let n = [nx * c - nz * s_, ny, nx * s_ + nz * c]; let id: Vec<C3> = pts.iter().map(|p| { let q = g(p[0], p[1]); [q[0], p[2], q[1]] }).collect(); tc(b, rl, rc);
-        if id.len() == 4 { b.quad8(q4(id[0], id[1], id[2], id[3]), n, [pts[0][3], pts[0][4], pts[1][3], pts[1][4], pts[2][3], pts[2][4], pts[3][3], pts[3][4]], [255., 255.]); } else { b.tri(t3(id[0], id[1], id[2]), n, [pts[0][3], pts[0][4], pts[1][3], pts[1][4], pts[2][3], pts[2][4]]); }
-        if lod == 0 { col.tri(t3(id[0], id[1], id[2]), ph::PAVER); if id.len() == 4 { col.tri(t3(id[0], id[2], id[3]), ph::PAVER); } }
-        if lod < 2 { let (a, e) = (id[0], id[1]); b.m1(s::WOOD).tint(if rl == s::METAL { 200. } else { 150. }, 140., 130.); b.quad([a[0], a[1] - th, a[2], e[0], e[1] - th, e[2], e[0], e[1], e[2], a[0], a[1], a[2]], [n[0], 0.1, n[2]], [0., 0., 4., 0.2]); }
-    };
-    let slp = if rt == 4 { rh / (2. * hz) } else { tp }; let e = yo - o * slp; let (cl, sl) = (slp.atan().cos(), slp.atan().sin()); let len = (hz + o) / cl; let w = hx + og;
-    if rt == 4 { let e2 = yo + rh + (o * rh) / (2. * hz); let v = (2. * hz + 2. * o) / cl; face(b, &[[-w, hz + o, e, 0., 0.], [w, hz + o, e, w * 2., 0.], [w, -hz - o, e2, w * 2., v], [-w, -hz - o, e2, 0., v]], 0., cl, sl); }
-    else if rt == 1 { for d in [1., -1.] { face(b, &[[-w, d * (hz + o), e, 0., 0.], [w, d * (hz + o), e, w * 2., 0.], [w, 0., yo + rh, w * 2., len], [-w, 0., yo + rh, 0., len]], 0., cl, d * sl); } }
-    else { let rx = if rt == 3 { 0. } else { (hx - hz).max(0.) }; let hs: f64 = if rt == 3 { rh / hx.max(0.1) } else { tp }; let (cs, ss) = (hs.atan().cos(), hs.atan().sin());
-        for d in [1., -1.] { if rx > 0.05 { face(b, &[[-w, d * (hz + o), e, 0., 0.], [w, d * (hz + o), e, w * 2., 0.], [rx, 0., yo + rh, w + rx, len], [-rx, 0., yo + rh, w - rx, len]], 0., cl, d * sl); } else { face(b, &[[-w, d * (hz + o), e, 0., 0.], [w, d * (hz + o), e, w * 2., 0.], [0., 0., yo + rh, w, len]], 0., cl, d * sl); } face(b, &[[d * w, -(hz + o), e, 0., 0.], [d * w, hz + o, e, (hz + o) * 2., 0.], [d * rx, 0., yo + rh, hz + o, (w - rx) / cs]], d * ss, cs, 0.); } }
-    let wall = |b: &mut MB, pts: [[f64; 3]; 3], nx: f64| { let f = pts.map(|p| { let q = g(p[0], p[1]); [q[0], p[2], q[1]] }); tc(b, wl, wt); b.tri(t3(f[0], f[1], f[2]), [nx * c, 0., nx * s_], [pts[0][1], pts[0][2] - ye, pts[1][1], pts[1][2] - ye, pts[2][1], pts[2][2] - ye]); };
-    if rt == 1 { for d in [1., -1.] {
-        wall(b, [[d * hx, -hz, ye - 0.05], [d * hx, hz, ye - 0.05], [d * hx, 0., ye + rh - 0.04]], d);
-        if lod < 2 { b.m1(s::WOOD).tint(150., 128., 108.); for f in [1., -1.] { let (a, e2) = (g(d * w, f * (hz + o)), g(d * w, 0.)); b.quad([a[0], e - th, a[1], e2[0], yo + rh - th, e2[1], e2[0], yo + rh, e2[1], a[0], e, a[1]], [d * c, 0., d * s_], [0., 0., len, 0.2]); }
-            if rh > 2.3 && !big && k == 0 { let y = ye + rh * 0.22; let ww = 0.5; let (g0, g1) = (g(d * (hx + 0.045), -ww), g(d * (hx + 0.045), ww)); let u = (win_t % 4) as f64 / 4.; b.m1(s::WINDOW).tint(255., 255., 255.); b.quad([g0[0], y, g0[1], g1[0], y, g1[1], g1[0], y + 1.1, g1[1], g0[0], y + 1.1, g0[1]], [d * c, 0., d * s_], [u + 0.004, 0.246, u + 0.246, 0.004]); } }
-    } }
-    if rt == 4 { for d in [1., -1.] { wall(b, [[d * hx, hz, ye - 0.05], [d * hx, -hz, ye - 0.05], [d * hx, -hz, ye + rh]], d); } let (a, e2) = (g(-hx, -hz), g(hx, -hz)); tc(b, wl, wt); b.quad([a[0], ye, a[1], e2[0], ye, e2[1], e2[0], ye + rh, e2[1], a[0], ye + rh, a[1]], [s_, 0., -c], [0., 0., hx * 2., rh]); }
-    if lod == 0 && !big { b.m1(s::WOOD).tint(170., 150., 130.); let y = e - th; for d in [1., -1.] { let (p0, p1, p2, p3) = (g(-w, d * (hz + o)), g(w, d * (hz + o)), g(w, d * hz), g(-w, d * hz)); b.quad([p0[0], y, p0[1], p1[0], y, p1[1], p2[0], y, p2[1], p3[0], y, p3[1]], [0., -1., 0.], [0., 0., w * 2., o]); } b.m1(s::METAL).tint(120., 92., 74.); for d in [1., -1.] { let m = g(0., d * (hz + o + 0.06)); b.boxx(m[0], e - 0.12, m[1], w, e - 0.01, 0.065, c, s_, 1., true, true); } }
-}
-fn church(b: &mut MB, solid: &mut CB, bi: &Bld, r0: usize, fx: f64, fz: f64, wt: C3, wl: i32, lod: i32) {
-    let [x, z, mut hx, mut hz] = bi.rect(r0); let (mut c, mut s_) = (bi.ca, bi.sa); let base = bi.base; if hz > hx { std::mem::swap(&mut hx, &mut hz); c = -bi.sa; s_ = bi.ca; }
-    let d = if fx * c + fz * s_ >= 0. { 1. } else { -1. }; let t = clamp(hz * 0.55, 1.7, 3.1); let (px, pz) = (x + d * (hx - t * 0.6) * c, z + d * (hx - t * 0.6) * s_); let h = clamp(hx * 1.55, 15., 27.); let y1 = base + h;
-    tc(b, wl, wt); b.bx(px, base - 1., pz, t, y1, t, c, s_); b.m1(s::PLASTER).tint(250., 246., 236.); for f in [0.36, 0.66, 0.985] { b.boxx(px, base + h * f, pz, t + 0.16, base + h * f + 0.35, t + 0.16, c, s_, 1., true, true); }
-    for (ax, az) in [(-1., -1.), (1., -1.), (1., 1.), (-1., 1.)] { solid.wall(px + (ax * c - az * s_) * t, pz + (ax * s_ + az * c) * t, px + (-az * c - ax * s_) * t, pz + (-az * s_ + ax * c) * t, base - 1., base - 1., y1, y1, 1); }
-    if lod < 2 { for (nx, nz) in [(1., 0.), (-1., 0.), (0., 1.), (0., -1.)] { let (nx_, nz_) = (nx * c - nz * s_, nx * s_ + nz * c); let (tx, tz) = (-nz_, nx_); for (yy, ww, hh, cell) in [(h * 0.74, 0.75, 2.5, 14), (h * 0.45, 0.5, 1.6, 14), (h * 0.9, 0.62, 1.24, 15)] { let u = (cell % 4) as f64 / 4.; let v = 0.75; b.m1(s::WINDOW).tint(255., 255., 255.); let o = t + 0.05; let (ax, az, bx, bz) = (px + nx_ * o - tx * ww, pz + nz_ * o - tz * ww, px + nx_ * o + tx * ww, pz + nz_ * o + tz * ww); b.quad([ax, base + yy, az, bx, base + yy, bz, bx, base + yy + hh, bz, ax, base + yy + hh, az], [nx_, 0., nz_], [u + 0.004, v + 0.246, u + 0.246, v + 0.004]); } } }
-    let pr = [(t * 1.32, 0.3), (t * 0.95, 1.0), (t * 0.72, 2.2), (t * 0.4, 6.2), (0.06, 12.5)]; b.m1(s::ROOFGREY).tint(120., 116., 120.);
-    for k in 0..8 { let k = k as f64; let (a0, a1) = (((k + 0.5) * PI) / 4., ((k + 1.5) * PI) / 4.); let am = (a0 + a1) / 2.; let c1 = |a: f64, r: f64| { let (lx, lz) = (a.cos() * r, a.sin() * r); [px + lx * c - lz * s_, pz + lx * s_ + lz * c] }; for j in 0..4 { let ((r, y), (r2, y2)) = (pr[j], pr[j + 1]); let n = hypot(y2 - y, r - r2); let (a, dd, e, f, nn) = (c1(a0, r), c1(a1, r), c1(a1, r2), c1(a0, r2), c1(am, 1.)); b.quad8([a[0], y1 + y, a[1], dd[0], y1 + y, dd[1], e[0], y1 + y2, e[1], f[0], y1 + y2, f[1]], [(nn[0] - px) * (y2 - y) / n, (r - r2) / n, (nn[1] - pz) * (y2 - y) / n], [0., y, r * 0.77, y, r2 * 0.77, y2, 0., y2], [255., 255.]); } }
-    b.m1(s::METAL).tint(235., 200., 90.); b.bx(px, y1 + 12.4, pz, 0.05, y1 + 14., 0.05, c, s_); b.boxx(px, y1 + 13.3, pz, 0.4, y1 + 13.4, 0.05, c, s_, 1., true, true);
-}
-fn canopy(b: &mut MB, solid: &mut CB, p: &[f64], m: usize, mx: f64, mz: f64, base: f64, ye: f64, r: &mut Rng) {
-    tc(b, s::METAL, if r.f() < 0.5 { [230., 230., 232.] } else { [180., 60., 50.] });
-    for (y, ny) in [(ye + 0.45, 1.), (ye, -1.)] { let o = b.n(); for k in 0..m { b.v(p[k * 2], y, p[k * 2 + 1], 0., ny, 0., p[k * 2], p[k * 2 + 1]); } for t in earcut(p, &[]).chunks(3) { let (a, c, d) = (t[0], t[1], t[2]); let cr = (p[c * 2] - p[a * 2]) * (p[d * 2 + 1] - p[a * 2 + 1]) - (p[c * 2 + 1] - p[a * 2 + 1]) * (p[d * 2] - p[a * 2]); let (a, c, d) = (o + a as u32, o + c as u32, o + d as u32); if cr * ny < 0. { b.t(a, c, d) } else { b.t(a, d, c) } } }
-    let mut acc = 0.; for k in 0..m { let j = (k + 1) % m; let (ax, az, bx, bz) = (p[k * 2], p[k * 2 + 1], p[j * 2], p[j * 2 + 1]); let (dx, dz) = (bx - ax, bz - az); let l = or(hypot(dx, dz), 1.); b.quad([ax, ye, az, bx, ye, bz, bx, ye + 0.45, bz, ax, ye + 0.45, az], [dz / l, 0., -dx / l], [acc, 0., acc + l, 0.45]); acc += l; let (px, pz) = (lerp(ax, mx, 0.16), lerp(az, mz, 0.16)); b.bx(px, base - 0.6, pz, 0.12, ye, 0.12, 1., 0.); solid.wall(px - 0.15, pz, px + 0.15, pz, base - 1., base - 1., ye, ye, 1); solid.wall(px, pz - 0.15, px, pz + 0.15, base - 1., base - 1., ye, ye, 1); }
-}
-fn tank(b: &mut MB, solid: &mut CB, x: f64, z: f64, base: f64, ye: f64, r: f64) {
-    b.m1(s::METAL).tint(226., 228., 230.); for k in 0..16 { let (a, e) = ((k as f64 * PI) / 8., ((k + 1) as f64 * PI) / 8.); let m = (a + e) / 2.; let (x0, z0, x1, z1) = (x + a.cos() * r, z + a.sin() * r, x + e.cos() * r, z + e.sin() * r); b.quad([x0, base - 1., z0, x1, base - 1., z1, x1, ye, z1, x0, ye, z0], [m.cos(), 0., m.sin()], [a * r, 0., e * r, ye - base]); b.tri([x0, ye, z0, x1, ye, z1, x, ye + r * 0.25, z], [m.cos() * 0.24, 0.97, m.sin() * 0.24], [0., 0., r * 0.4, 0., 0., r]); solid.wall(x0, z0, x1, z1, base - 1., base - 1., ye, ye, 1); }
 }
 // ==================================================================== kerítések, korlátok
 fn fences(w: &WorldData, gy: &mut Gy, list: &[usize], lod: i32, b: &mut MB, k_: &mut MB, lf: &mut MB, solid: &mut CB) {

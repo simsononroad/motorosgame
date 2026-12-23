@@ -17,6 +17,20 @@ X0, Z0 = -8192, -8704          # világ bal felső sarka
 NCX, NCZ = 68, 70              # chunkok száma
 X1, Z1 = X0 + NCX * CHUNK, Z0 + NCZ * CHUNK
 
+class _Sorban:
+    """párhuzamos medence helyett sorban számol (Windowson ott, ahol a munka nem adható át másik folyamatnak)"""
+    def __enter__(s): return s
+    def __exit__(s, *a): return False
+    def map(s, f, it, chunksize=1): return [f(q) for q in it]
+    def imap(s, f, it, chunksize=1): return map(f, it)
+    imap_unordered = imap
+
+def Pool(n, init=None, args=()):
+    """Linuxon fork: a gyerekek öröklik a globális változókat. Windowson nincs fork: minden folyamat az init függvénnyel tölti be ugyanazt; init nélkül sorban számol."""
+    from multiprocessing import get_context
+    if os.name != 'nt': return get_context('fork').Pool(n)
+    return get_context('spawn').Pool(max(1, min(n, (os.cpu_count() or 4) - 2)), init, args) if init else _Sorban()
+
 def to_xz(lon, lat):
     return (lon - LON0) * KX, -(lat - LAT0) * KZ
 

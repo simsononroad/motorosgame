@@ -1,6 +1,5 @@
 """Egységes útfelület, 2. rész: réstelen háló chunkonként (út, sarokív, sziget, járda, szegély, tér, kocsibeálló, padka) + a terep kivágási körvonala -> public/world/surface.bin"""
 import collections, math, os, pickle, sys, time
-from multiprocessing import get_context; Pool = get_context("fork").Pool      # a Python 3.14 alapja (forkserver) nem örökli a globális változókat
 import numpy as np, shapely
 from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon, box, MultiLineString
@@ -272,7 +271,7 @@ def tile(a):
 def write(res):
     os.makedirs(os.path.join(OUT, 'surf'), exist_ok=True); T = collections.defaultdict(dict)
     for r in res: T[r[0][0] // 4, r[0][1] // 4][r[0]] = r
-    with Pool(12) as pool: S = pool.map(tile, sorted(T.items()), chunksize=2)
+    with Pool(12, dict) as pool: S = pool.map(tile, sorted(T.items()), chunksize=2)
     S = np.array(S); print('csempe', len(S), 'összesen MB', round(S[:, 0].sum() / 1e6, 1), 'legnagyobb kB', S[:, 0].max() // 1000, 'csúcs', S[:, 1].sum(), 'háromszög', S[:, 2].sum())
 
 if __name__ == '__main__':
@@ -283,7 +282,7 @@ if __name__ == '__main__':
             t = time.time(); r = bake(k); print(k, f'{time.time()-t:.2f}s', None if r is None else (r[6], [(g[0][:3], len(g[2]), len(g[3])) for g in r[1]][:12], len(r[2]), len(r[3]), len(r[4])))
         sys.exit()
     keys = [(x, z) for z in range(NCZ) for x in range(NCX)]; res, bad = [], []
-    with Pool(12) as pool:
+    with Pool(12, setup) as pool:
         for n, r in enumerate(pool.imap_unordered(one, keys, chunksize=4)):
             if r and r[1] == 'HIBA': bad.append(r)
             elif r: res.append(r)
